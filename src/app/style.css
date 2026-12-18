@@ -39,6 +39,8 @@ input, textarea, .form-grid select { width: 100%; padding: .75rem; border: 1px s
 .error { background: #ffebeb; color: #861b1b; }
 .container { max-width: 1200px; margin: auto; padding: 3rem 1.5rem; }
 .page-heading { display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 2rem; }
+.heading-actions { display: flex; align-items: center; gap: 1rem; }
+.form-grid input[type="checkbox"] { width: auto; }
 .page-heading h1 { font-size: clamp(2.5rem, 5vw, 4rem); margin: .5rem 0; }
 .collection-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.5rem; align-items: start; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }

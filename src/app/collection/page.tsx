@@ -3,6 +3,7 @@ import { logout } from "@/actions/auth";
 import { requireUserId } from "@/lib/account";
 import { db } from "@/lib/db";
 import { getMessages } from "@/lib/i18n";
+import { agendaMessages } from "@/lib/agenda-messages";
 import { SpeciesInput } from "@/components/species-input";
 import Link from "next/link";
 
@@ -18,7 +19,10 @@ export default async function Collection({ searchParams }: { searchParams: Promi
     <div className="container">
       <div className="page-heading">
         <div><span className="eyebrow">BONSAIS / JOURNAL</span><h1>{t.collection}</h1><p>{t.collectionIntro}</p></div>
-        <form action={logout}><button type="submit" className="secondary">{t.signout}</button></form>
+        <div className="heading-actions">
+          <Link href="/agenda">{agendaMessages[locale].agenda}</Link>
+          <form action={logout}><button type="submit" className="secondary">{t.signout}</button></form>
+        </div>
       </div>
       <div className="collection-layout">
         <section>
