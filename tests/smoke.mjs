@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import pg from "pg";
+import { createServer } from "node:http";
 
 const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3217";
 const password = "temporary-test-password";
@@ -76,6 +77,11 @@ const created = await first.submit("/collection", "species", {
 assert.equal(created.status, 303);
 const collection = await (await first.request("/collection")).text();
 assert.match(collection, new RegExp(identifier));
+assert.match(await (await first.request("/collection?q=private%20TEST")).text(), new RegExp(identifier));
+assert.match(await (await first.request("/collection?q=acer-")).text(), new RegExp(identifier));
+assert.doesNotMatch(await (await first.request("/collection?q=nomatch")).text(), new RegExp(identifier));
+assert.doesNotMatch(await (await first.request("/collection?q=%25")).text(), new RegExp(identifier));
+assert.doesNotMatch(await (await second.request(`/collection?q=${identifier}`)).text(), new RegExp(`Acer-${identifier}`));
 const detailPath = collection.match(/href="(\/collection\/[0-9a-f-]{36})"/)?.[1];
 assert.ok(detailPath, "Created bonsai detail link was not found");
 assert.equal((await second.request(detailPath)).status, 404);
@@ -103,6 +109,102 @@ assert.match(await (await second.request("/collection")).text(), /dir="rtl"/);
 const database = new pg.Client({ connectionString: databaseUrl });
 await database.connect();
 try {
+  const photoId = crypto.randomUUID();
+  const bonsaiId = detailPath.split("/").at(-1);
+  await database.query(
+    'INSERT INTO "Photo" (id, "bonsaiId", pathname, "takenOn") VALUES ($1, $2, $3, CURRENT_DATE)',
+    [photoId, bonsaiId, `test/${photoId}`],
+  );
+  assert.equal((await new Client().request(`/api/photos/${photoId}`)).status, 401);
+  assert.equal((await second.request(`/api/photos/${photoId}`)).status, 404);
+  assert.equal((await first.request("/api/photos/not-a-uuid")).status, 404);
+  assert.match(await (await first.request("/collection")).text(), new RegExp(photoId));
+  const upload = new FormData();
+  upload.set("bonsaiId", bonsaiId);
+  upload.set("takenOn", "2025-02-28");
+  upload.set("photo", new Blob(["not a valid photo"], { type: "image/png" }), "bad.png");
+  const options = { method: "POST", body: upload, headers: { "x-photo-upload": "1" } };
+  assert.equal((await second.request("/api/photos", options)).status, 404);
+  assert.equal((await first.request("/api/photos", options)).status, 415);
+  assert.equal((await first.request("/api/cron/daily")).status, 401);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const reminder = { bonsaiId, title: "Trim branches", recurrence: "daily", startOn: today, notes: "Test notes" };
+  const agenda = await (await first.request("/agenda")).text();
+  assert.equal((await second.submit("/agenda", "bonsaiId", reminder, agenda)).status, 404);
+  assert.equal((await first.submit("/agenda", "bonsaiId", reminder, agenda)).status, 303);
+  const pending = await (await first.request("/agenda")).text();
+  assert.match(pending, /Trim branches/);
+  assert.doesNotMatch(await (await second.request("/agenda")).text(), /Trim branches/);
+  const completion = { dueOn: today, kind: "pruning", addToJournal: "on" };
+  assert.equal((await second.submit("/agenda", "dueOn", completion, pending)).status, 404);
+  const attempts = await Promise.all([1, 2].map(() => first.submit("/agenda", "dueOn", completion, pending)));
+  assert.deepEqual(attempts.map(res => res.status), [303, 303]);
+  const work = await database.query('SELECT id FROM "Entry" WHERE "bonsaiId" = $1 AND kind = $2', [bonsaiId, "pruning"]);
+  assert.equal(work.rowCount, 1);
+  const updated = await (await first.request("/agenda")).text();
+  assert.match(updated.replaceAll("<!-- -->", ""), /Completed: 1/);
+  await database.query('DELETE FROM "Photo" WHERE id = $1', [photoId]);
+  assert.equal((await database.query('SELECT 1 FROM "BlobCleanup" WHERE pathname = $1', [`test/${photoId}`])).rowCount, 1);
+
+  if (process.env.TEST_LOCAL_PROVIDERS === "1") {
+    assert.equal(base, "http://127.0.0.1:3217");
+    const emails = [];
+    const deleted = [];
+    const server = createServer(async (req, res) => {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const body = Buffer.concat(chunks);
+      res.setHeader("Content-Type", "application/json");
+      if (req.method === "PUT") {
+        const pathname = new URL(req.url, base).searchParams.get("pathname");
+        res.end(JSON.stringify({ pathname, url: `https://local.private.blob.vercel-storage.com/${pathname}`, contentType: "image/png" }));
+      } else if (req.url === "/delete") {
+        deleted.push(...JSON.parse(body).urls);
+        res.end("{}");
+      } else if (req.url === "/emails") {
+        emails.push({ ...JSON.parse(body), key: req.headers["idempotency-key"] });
+        if (emails.length === 1) {
+          res.writeHead(429).end(JSON.stringify({ name: "rate_limit_exceeded", message: "Retry" }));
+
+          return;
+        }
+        res.end(JSON.stringify({ id: crypto.randomUUID() }));
+      } else {
+        res.writeHead(404).end();
+      }
+    });
+    await new Promise((resolve, reject) => server.once("error", reject).listen(3218, "127.0.0.1", resolve));
+    try {
+      const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+      upload.set("photo", new Blob([png], { type: "image/png" }), "tree.png");
+      upload.set("entryId", work.rows[0].id);
+      assert.equal((await first.request("/api/photos", options)).status, 201);
+      const stored = await database.query('SELECT id, pathname FROM "Photo" WHERE "entryId" = $1', [work.rows[0].id]);
+      assert.equal(stored.rowCount, 1);
+      assert.match(await (await first.request(detailPath)).text(), new RegExp(stored.rows[0].id));
+      const run = () => first.request("/api/cron/daily", { headers: { authorization: "Bearer local-test-only" } });
+      assert.equal((await run()).status, 200);
+      assert.equal(emails.length, 0);
+      assert.ok(deleted.includes(`test/${photoId}`));
+      assert.ok(!deleted.includes(stored.rows[0].pathname));
+      const prefs = await first.submit("/agenda", "timezone", { timezone: "UTC", emailReminders: "on" });
+      assert.equal(prefs.status, 303);
+      assert.equal((await run()).status, 500);
+      const runs = await Promise.all([run(), run()]);
+      assert.deepEqual(runs.map(res => res.status), [200, 200]);
+      assert.equal((await run()).status, 200);
+      assert.equal(emails.length, 2);
+      assert.equal(emails[0].key, emails[1].key);
+      assert.match(emails[0].key, /^agenda\//);
+      assert.match(emails[0].text, /Trim branches/);
+      assert.ok(emails[0].to.includes(firstEmail));
+      assert.equal((await first.submit("/agenda", "timezone", { timezone: "UTC" })).status, 303);
+    } finally {
+      server.close();
+    }
+  }
+
   const token = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   await database.query('UPDATE "User" SET "resetTokenHash" = $1, "resetExpiresAt" = NOW() + INTERVAL \'1 hour\' WHERE email = $2', [tokenHash, firstEmail]);
@@ -119,4 +221,4 @@ try {
   await database.end();
 }
 
-console.log("Authentication, password reset, collection isolation, species search, and RTL smoke checks passed.");
+console.log("Accounts, private collection, photos, agenda, species search and RTL checks passed.");

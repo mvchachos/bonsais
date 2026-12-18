@@ -1,19 +1,23 @@
 # Bonsais
 
-An in-progress, multilingual web application for keeping a private bonsai collection.
-It is **not ready for production**.
+A multilingual web application for keeping a private bonsai collection.
 
 ## Current status
 
 Implemented: email/password accounts, password recovery, per-user collection
-creation and editing, journal entries, scientific-name suggestions, and interface
+creation, editing and search, journal entries, scientific-name suggestions, and interface
 translations for English, Spanish, Chinese, Hindi, Arabic and Portuguese.
 Arabic uses a right-to-left layout.
 
-Still to implement: private image uploads and photo comparison, reminders,
-recurring tasks, email digests, collection search, deployment configuration,
-and production hardening. The database includes preliminary models for some of
-these features; their presence does not mean the features are available.
+Upload up to eight JPEG, PNG or WebP photos (20 MB each) per selection. The
+browser resizes images over 4 MB before sending them individually. Photos can
+be dated, attached to a saved journal entry, compared in pairs and set as a
+cover. The latest photo is the default cover. Deleting an entry keeps its photos.
+
+Agenda supports one-off, daily, weekly, monthly and yearly reminders. Each
+occurrence can create a journal entry on completion. After the first completion
+the schedule is locked to preserve history. Set your time zone and opt in to
+daily email in Agenda. The default is UTC with emails off.
 
 ## Local development
 
@@ -29,9 +33,9 @@ database for tests. Configure environment variables in a local `.env` file using
 - `RESEND_API_KEY` and `RESEND_FROM_EMAIL`: required for password-reset email;
   the sending domain must be verified with Resend.
 
-`BLOB_READ_WRITE_TOKEN` and `CRON_SECRET` are reserved for future work and are
-not yet used. Do not configure production services until the remaining work has
-been completed and reviewed.
+- `BLOB_READ_WRITE_TOKEN`: connect a **private** Vercel Blob store or use
+  Vercel's OIDC integration with `BLOB_STORE_ID`. Never expose credentials to clients.
+- `CRON_SECRET`: generate separately from `AUTH_SECRET` with `openssl rand -hex 32`.
 
 ```sh
 npm install
@@ -41,11 +45,42 @@ npm run dev
 
 Prisma reads `.env` through `prisma.config.ts`. Next.js also reads `.env.local`;
 if using that file, provide `DATABASE_URL` to Prisma separately.
+The build does not require `DATABASE_URL`, but the application needs it at
+runtime for authentication and collection operations, and migrations need it
+when they run. Configure it for each deployed environment, such as Vercel
+Production and Preview, before using those features.
+
+## Vercel production
+
+Use the build command from `vercel.json`. Set `AUTH_URL` and `APP_URL` to
+`https://bonsais.mvcha.com` and configure the variables above in Production.
+Redeploy after changes. `MissingSecret` means Auth.js cannot see `AUTH_SECRET`;
+`RESEND_API_KEY` is unrelated. Do not rotate a working secret on each build.
+
+`npm run vercel-build` checks production authentication and database configuration,
+builds Next.js, then runs `prisma migrate deploy` **only in Production**.
+Confirm `DATABASE_URL` targets the intended Neon database and schema and has DDL
+permissions. Use an isolated, already migrated database for previews. If `RateLimit`
+is missing, check `npx prisma migrate status` against the target. For a non-empty
+unmanaged schema, reconcile migration history before retrying; never reset production.
+Keep Neon restore points and separate private object backups; restore both to
+matching points and verify photo paths before enabling cleanup.
+
+Vercel invokes `/api/cron/daily` around 07:00 UTC. It retries queued Blob
+deletions (up to 500/run) and sends nonempty summaries for overdue work, today
+and the next seven days (first 100 pending dates per reminder). Deleted photos
+become inaccessible immediately. Failed uploads become eligible for cleanup after
+one hour. Monitor cron errors and provider quotas. A failed run can be replayed
+with an authenticated GET (`Authorization: Bearer` with the cron secret);
+stale claims are reclaimable after 15 minutes. Daily delivery keys are per user
+and local date. A missed day rolls outstanding work into the next summary,
+not a backdated email. Delivery is best effort, not exactly once.
 
 ## Checks
 
 ```sh
 npm test
+npm run test:build
 npm run typecheck
 npm run build
 ```
@@ -54,6 +89,12 @@ For the HTTP smoke test, first start the application on port 3217 against a
 **disposable test database**, then set `TEST_DATABASE_URL` to that same database
 and run `npm run test:smoke`. The test creates accounts and records and makes a
 live request to GBIF. Do not run it against production or personal data.
+For provider tests start the local app with dummy credentials only,
+`CRON_SECRET=local-test-only`, `VERCEL_BLOB_API_URL=http://127.0.0.1:3218`,
+`RESEND_BASE_URL=http://127.0.0.1:3218` and a local `APP_URL`. Set
+`TEST_LOCAL_PROVIDERS=1` on the smoke command. This simulates writes,
+deletions, email failure and deduplicated retries, not actual Blob downloads
+or inbox delivery.
 
 ## Species attribution
 

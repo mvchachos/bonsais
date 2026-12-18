@@ -1,7 +1,7 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { compare } from "bcryptjs";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { allowAttempt } from "@/lib/rate-limit";
 
 const dummyHash = "$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
@@ -23,7 +23,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
-        const user = await db.user.findUnique({ where: { email } });
+        const user = await getDb().user.findUnique({ where: { email } });
         const matches = await compare(password, user?.passwordHash ?? dummyHash);
 
         return user && matches ? { id: user.id, email: user.email } : null;
@@ -35,7 +35,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user?.id) token.sub = user.id;
       if (!token.sub) return null;
 
-      const current = await db.user.findUnique({ where: { id: token.sub }, select: { sessionVersion: true } });
+      const current = await getDb().user.findUnique({ where: { id: token.sub }, select: { sessionVersion: true } });
       if (!current) return null;
       if (user) token.sessionVersion = current.sessionVersion;
       if (token.sessionVersion !== current.sessionVersion) return null;

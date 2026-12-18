@@ -3,9 +3,12 @@ import { notFound } from "next/navigation";
 import { deleteBonsai, deleteEntry, saveEntry, updateBonsai } from "@/actions/bonsai";
 import { DeleteButton } from "@/components/delete-button";
 import { requireUserId } from "@/lib/account";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { kinds, origins } from "@/lib/form-data";
 import { getMessages } from "@/lib/i18n";
+import { Gallery } from "@/components/gallery";
+import { agendaMessages } from "@/lib/agenda-messages";
+import { calendarDate, pendingDates, isRecurrence, plusDays } from "@/lib/agenda";
 
 export default async function BonsaiDetail({ params, searchParams }: {
   params: Promise<{ id: string }>;
@@ -17,21 +20,40 @@ export default async function BonsaiDetail({ params, searchParams }: {
 
   const [{ t, locale }, query, bonsai] = await Promise.all([
     getMessages(), searchParams,
-    db.bonsai.findFirst({
+    getDb().bonsai.findFirst({
       where: { id, userId },
-      include: { entries: { orderBy: [{ performedOn: "desc" }, { createdAt: "desc" }] } },
+      include: {
+        user: { select: { timezone: true } },
+        entries: { orderBy: [{ performedOn: "desc" }, { createdAt: "desc" }] },
+        photos: { orderBy: [{ takenOn: "desc" }, { createdAt: "desc" }] },
+        reminders: { include: { completions: { select: { dueOn: true } } } },
+      },
     }),
   ]);
   if (!bonsai) notFound();
 
   const formatDate = (date: Date) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(date);
-  const today = new Date().toISOString().slice(0, 10);
+  const day = calendarDate(bonsai.user.timezone);
+  const today = day.toISOString().slice(0, 10);
+  const upcoming = bonsai.reminders.flatMap((task) => {
+    if (!isRecurrence(task.recurrence)) throw new Error("Invalid recurrence");
+    const { dates } = pendingDates(task.startOn, task.recurrence, task.completions.map(c => c.dueOn), plusDays(day, 7), 1);
+
+    return dates.map(date => ({ date, task }));
+  }).sort((a, b) => a.date.getTime() - b.date.getTime());
 
   return (
     <div className="container">
       <Link href="/collection">{t.back}</Link>
       <div className="page-heading"><div><h1>{bonsai.alias || bonsai.species}</h1><p><i>{bonsai.species}</i></p></div></div>
       {query.error && <p className="notice error" role="alert">{t.formError}</p>}
+      <p><Link href={`/agenda?tree=${id}`}>{agendaMessages[locale].agenda}</Link></p>
+      {upcoming.map(({ date, task }) => <p key={task.id}>{formatDate(date)} · {task.title}</p>)}
+      <Gallery tree={id} today={today} t={t}
+        entries={bonsai.entries.map(entry => ({
+          id: entry.id, label: `${formatDate(entry.performedOn)} · ${t[kinds.find(k => k === entry.kind) ?? "other"]} · ${entry.notes?.slice(0, 40) ?? ""}`,
+        }))}
+        photos={bonsai.photos.map(photo => ({ id: photo.id, cover: photo.cover, label: formatDate(photo.takenOn) }))} />
       <div className="collection-layout">
         <section>
           <div className="panel">
@@ -40,6 +62,9 @@ export default async function BonsaiDetail({ params, searchParams }: {
             {bonsai.entries.map((entry) => (
               <details className="entry" key={entry.id}>
                 <summary><strong>{t[kinds.find((kind) => kind === entry.kind) ?? "other"]}</strong> · {formatDate(entry.performedOn)}</summary>
+                {bonsai.photos.filter(photo => photo.entryId === entry.id).map(photo => (
+                  <a key={photo.id} href={`/api/photos/${photo.id}`}><img width="120" loading="lazy" src={`/api/photos/${photo.id}`} alt={formatDate(photo.takenOn)} /></a>
+                ))}
                 <form action={saveEntry.bind(null, id, entry.id)} className="form-grid entry-form">
                   <label>{t.kind}<select name="kind" defaultValue={entry.kind}>{kinds.map((kind) => <option key={kind} value={kind}>{t[kind]}</option>)}</select></label>
                   <label>{t.performed}<input name="performed" type="date" defaultValue={entry.performedOn.toISOString().slice(0, 10)} required /></label>

@@ -62,12 +62,20 @@ model Photo {
   bonsaiId  String   @db.Uuid
   entryId   String?  @db.Uuid
   pathname  String   @unique
+  cover     Boolean  @default(false)
   takenOn   DateTime @db.Date
   createdAt DateTime @default(now())
   bonsai    Bonsai   @relation(fields: [bonsaiId], references: [id], onDelete: Cascade)
   entry     Entry?   @relation(fields: [entryId], references: [id], onDelete: SetNull)
 
   @@index([bonsaiId, takenOn])
+}
+
+model BlobCleanup {
+  pathname String   @id
+  dueAt    DateTime @default(now())
+
+  @@index([dueAt])
 }
 
 model Reminder {

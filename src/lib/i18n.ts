@@ -7,6 +7,9 @@ export const localeNames: Record<Locale, string> = {
 };
 
 const en = {
+  photos: "Photos", compare: "Compare two photos", cover: "Set cover", upload: "Upload",
+  limits: "Up to 8 JPEG, PNG or WebP images, 20 MB each. Images over 4 MB are resized.",
+  uploadError: "Upload stopped. Check the gallery and retry only the missing photos.",
   brand: "Bonsais", tagline: "A little space for a lifetime of growth.",
   language: "Language", login: "Sign in", signup: "Create account", email: "Email",
   password: "Password", confirmPassword: "Confirm password", signout: "Sign out",
@@ -16,6 +19,7 @@ const en = {
   noAccount: "New here?", haveAccount: "Already have an account?",
   collection: "My collection", collectionIntro: "Your trees and their stories, together.",
   empty: "Your collection is empty. Add your first bonsai.",
+  searchCollection: "Search by name or species", search: "Search", noSearchResults: "No trees match your search.",
   add: "Add bonsai", species: "Species", alias: "Name or alias (optional)", save: "Save",
   notes: "Notes (optional)", acquired: "Acquired on (optional)", invalid: "Please enter a species.",
   speciesHint: "Start typing a scientific name, or enter your own.",
@@ -42,6 +46,9 @@ type Messages = { [K in keyof typeof en]: string };
 const messages: Record<Locale, Messages> = {
   en,
   es: {
+    photos: "Fotos", compare: "Comparar dos fotos", cover: "Usar como portada", upload: "Subir",
+    limits: "Hasta 8 imágenes JPEG, PNG o WebP de 20 MB cada una. Se reducen las de más de 4 MB.",
+    uploadError: "Subida interrumpida. Revisa la galería y vuelve a subir solo las fotos que falten.",
     brand: "Bonsáis", tagline: "Un pequeño espacio para toda una vida de crecimiento.",
     language: "Idioma", login: "Iniciar sesión", signup: "Crear cuenta", email: "Correo electrónico",
     password: "Contraseña", confirmPassword: "Confirmar contraseña", signout: "Cerrar sesión",
@@ -51,6 +58,7 @@ const messages: Record<Locale, Messages> = {
     noAccount: "¿Eres nuevo?", haveAccount: "¿Ya tienes cuenta?",
     collection: "Mi colección", collectionIntro: "Tus árboles y sus historias, juntos.",
     empty: "Tu colección está vacía. Añade tu primer bonsái.",
+    searchCollection: "Buscar por nombre o especie", search: "Buscar", noSearchResults: "Ningún árbol coincide con la búsqueda.",
     add: "Añadir bonsái", species: "Especie", alias: "Nombre o alias (opcional)", save: "Guardar",
     notes: "Notas (opcional)", acquired: "Fecha de adquisición (opcional)", invalid: "Introduce una especie.",
     speciesHint: "Escribe un nombre científico o introduce uno propio.",
@@ -72,6 +80,9 @@ const messages: Record<Locale, Messages> = {
     formError: "Revisa los datos del formulario e inténtalo de nuevo.",
   },
   zh: {
+    photos: "照片", compare: "比较两张照片", cover: "设为封面", upload: "上传",
+    limits: "最多 8 张 JPEG、PNG 或 WebP，每张 20 MB。超过 4 MB 将缩小。",
+    uploadError: "上传中断。请检查相册并仅重试缺失的照片。",
     brand: "盆景", tagline: "为一生的成长留一方小天地。",
     language: "语言", login: "登录", signup: "创建账户", email: "电子邮箱",
     password: "密码", confirmPassword: "确认密码", signout: "退出登录",
@@ -81,6 +92,7 @@ const messages: Record<Locale, Messages> = {
     noAccount: "第一次来？", haveAccount: "已有账户？",
     collection: "我的收藏", collectionIntro: "记录每棵树及其故事。",
     empty: "收藏还是空的。添加您的第一棵盆景。",
+    searchCollection: "按名称或物种搜索", search: "搜索", noSearchResults: "没有符合搜索条件的树。",
     add: "添加盆景", species: "物种", alias: "名称或别名（可选）", save: "保存",
     notes: "备注（可选）", acquired: "获得日期（可选）", invalid: "请输入物种。",
     speciesHint: "输入学名，或自行填写名称。",
@@ -102,6 +114,9 @@ const messages: Record<Locale, Messages> = {
     formError: "请检查表单后重试。",
   },
   hi: {
+    photos: "तस्वीरें", compare: "दो तस्वीरों की तुलना करें", cover: "कवर बनाएं", upload: "अपलोड करें",
+    limits: "अधिकतम 8 JPEG, PNG या WebP, प्रत्येक 20 MB तक। 4 MB से बड़ी तस्वीरें छोटी की जाएंगी।",
+    uploadError: "अपलोड रुका। गैलरी देखें और केवल छूटी तस्वीरें फिर अपलोड करें।",
     brand: "बोनसाई", tagline: "जीवन भर की बढ़त के लिए एक छोटी सी जगह।",
     language: "भाषा", login: "साइन इन करें", signup: "खाता बनाएं", email: "ईमेल",
     password: "पासवर्ड", confirmPassword: "पासवर्ड की पुष्टि करें", signout: "साइन आउट करें",
@@ -111,6 +126,7 @@ const messages: Record<Locale, Messages> = {
     noAccount: "नए हैं?", haveAccount: "पहले से खाता है?",
     collection: "मेरा संग्रह", collectionIntro: "आपके पेड़ और उनकी कहानियां, एक साथ।",
     empty: "आपका संग्रह खाली है। अपना पहला बोनसाई जोड़ें।",
+    searchCollection: "नाम या प्रजाति से खोजें", search: "खोजें", noSearchResults: "आपकी खोज से कोई पेड़ मेल नहीं खाता।",
     add: "बोनसाई जोड़ें", species: "प्रजाति", alias: "नाम या उपनाम (वैकल्पिक)", save: "सहेजें",
     notes: "नोट्स (वैकल्पिक)", acquired: "प्राप्ति तिथि (वैकल्पिक)", invalid: "प्रजाति दर्ज करें।",
     speciesHint: "वैज्ञानिक नाम लिखें या अपना नाम दर्ज करें।",
@@ -132,6 +148,9 @@ const messages: Record<Locale, Messages> = {
     formError: "कृपया जानकारी जांचें और फिर प्रयास करें।",
   },
   ar: {
+    photos: "الصور", compare: "مقارنة صورتين", cover: "تعيين كغلاف", upload: "رفع",
+    limits: "حتى 8 صور JPEG أو PNG أو WebP بحد 20 ميغابايت لكل منها. تصغّر الصور فوق 4 ميغابايت.",
+    uploadError: "توقف الرفع. تحقق من المعرض وأعد رفع الصور الناقصة فقط.",
     brand: "بونساي", tagline: "مساحة صغيرة لرحلة نمو تدوم العمر.",
     language: "اللغة", login: "تسجيل الدخول", signup: "إنشاء حساب", email: "البريد الإلكتروني",
     password: "كلمة المرور", confirmPassword: "تأكيد كلمة المرور", signout: "تسجيل الخروج",
@@ -141,6 +160,7 @@ const messages: Record<Locale, Messages> = {
     noAccount: "مستخدم جديد؟", haveAccount: "لديك حساب بالفعل؟",
     collection: "مجموعتي", collectionIntro: "أشجارك وقصصها في مكان واحد.",
     empty: "مجموعتك فارغة. أضف أول شجرة بونساي.",
+    searchCollection: "البحث بالاسم أو النوع", search: "بحث", noSearchResults: "لا توجد أشجار تطابق بحثك.",
     add: "إضافة بونساي", species: "النوع", alias: "الاسم أو اللقب (اختياري)", save: "حفظ",
     notes: "ملاحظات (اختياري)", acquired: "تاريخ الاقتناء (اختياري)", invalid: "أدخل النوع.",
     speciesHint: "ابدأ بكتابة اسم علمي أو أدخل اسمًا بنفسك.",
@@ -162,6 +182,9 @@ const messages: Record<Locale, Messages> = {
     formError: "تحقق من البيانات وحاول مجددًا.",
   },
   pt: {
+    photos: "Fotografias", compare: "Comparar duas fotografias", cover: "Usar como capa", upload: "Carregar",
+    limits: "Até 8 imagens JPEG, PNG ou WebP de 20 MB cada. As superiores a 4 MB são reduzidas.",
+    uploadError: "Carregamento interrompido. Consulte a galeria e repita apenas as fotografias em falta.",
     brand: "Bonsais", tagline: "Um pequeno espaço para uma vida inteira de crescimento.",
     language: "Idioma", login: "Entrar", signup: "Criar conta", email: "Email",
     password: "Palavra-passe", confirmPassword: "Confirmar palavra-passe", signout: "Sair",
@@ -171,6 +194,7 @@ const messages: Record<Locale, Messages> = {
     noAccount: "É novo por aqui?", haveAccount: "Já tem conta?",
     collection: "A minha coleção", collectionIntro: "As suas árvores e histórias, juntas.",
     empty: "A sua coleção está vazia. Adicione o primeiro bonsai.",
+    searchCollection: "Pesquisar por nome ou espécie", search: "Pesquisar", noSearchResults: "Nenhuma árvore corresponde à pesquisa.",
     add: "Adicionar bonsai", species: "Espécie", alias: "Nome ou alcunha (opcional)", save: "Guardar",
     notes: "Notas (opcional)", acquired: "Data de aquisição (opcional)", invalid: "Introduza uma espécie.",
     speciesHint: "Comece a escrever um nome científico ou introduza o seu.",

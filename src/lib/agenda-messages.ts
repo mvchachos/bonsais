@@ -1,6 +1,7 @@
 import type { Locale } from "./i18n";
 
 const en = {
+  overdue: "Overdue",
   agenda: "Agenda", back: "Back to collection", add: "Add reminder", tree: "Bonsai",
   title: "Task", date: "First due date", repeat: "Repeat", once: "Once", daily: "Daily",
   weekly: "Weekly", monthly: "Monthly", yearly: "Yearly", notes: "Notes (optional)",
@@ -19,6 +20,7 @@ type AgendaMessages = { [K in keyof typeof en]: string };
 export const agendaMessages: Record<Locale, AgendaMessages> = {
   en,
   es: {
+    overdue: "Vencida",
     agenda: "Agenda", back: "Volver a la colección", add: "Añadir recordatorio", tree: "Bonsái",
     title: "Tarea", date: "Primer vencimiento", repeat: "Repetir", once: "Una vez", daily: "Diariamente",
     weekly: "Semanalmente", monthly: "Mensualmente", yearly: "Anualmente", notes: "Notas (opcional)",
@@ -32,6 +34,7 @@ export const agendaMessages: Record<Locale, AgendaMessages> = {
     scheduleLocked: "No se puede cambiar la fecha ni la repetición después de completar un vencimiento.",
   },
   zh: {
+    overdue: "已逾期",
     agenda: "日程", back: "返回收藏", add: "添加提醒", tree: "盆景", title: "任务", date: "首次到期日期",
     repeat: "重复", once: "一次", daily: "每天", weekly: "每周", monthly: "每月", yearly: "每年",
     notes: "备注（可选）", save: "保存", remove: "删除", confirm: "删除此提醒及其完成记录？",
@@ -42,6 +45,7 @@ export const agendaMessages: Record<Locale, AgendaMessages> = {
     edit: "编辑提醒", from: "从此日期开始显示", show: "显示", scheduleLocked: "完成一次后，无法更改日期或重复方式。",
   },
   hi: {
+    overdue: "अतिदेय",
     agenda: "कार्यसूची", back: "संग्रह पर लौटें", add: "अनुस्मारक जोड़ें", tree: "बोनसाई", title: "कार्य",
     date: "पहली नियत तिथि", repeat: "दोहराव", once: "एक बार", daily: "प्रतिदिन", weekly: "साप्ताहिक",
     monthly: "मासिक", yearly: "वार्षिक", notes: "नोट्स (वैकल्पिक)", save: "सहेजें", remove: "हटाएं",
@@ -55,6 +59,7 @@ export const agendaMessages: Record<Locale, AgendaMessages> = {
     scheduleLocked: "एक कार्य पूरा होने के बाद तारीख और दोहराव नहीं बदले जा सकते।",
   },
   ar: {
+    overdue: "متأخرة",
     agenda: "المهام", back: "العودة إلى المجموعة", add: "إضافة تذكير", tree: "البونساي", title: "المهمة",
     date: "تاريخ الاستحقاق الأول", repeat: "التكرار", once: "مرة واحدة", daily: "يوميًا", weekly: "أسبوعيًا",
     monthly: "شهريًا", yearly: "سنويًا", notes: "ملاحظات (اختياري)", save: "حفظ", remove: "حذف",
@@ -67,6 +72,7 @@ export const agendaMessages: Record<Locale, AgendaMessages> = {
     scheduleLocked: "لا يمكن تغيير التاريخ أو التكرار بعد إكمال أحد الاستحقاقات.",
   },
   pt: {
+    overdue: "Em atraso",
     agenda: "Agenda", back: "Voltar à coleção", add: "Adicionar lembrete", tree: "Bonsai", title: "Tarefa",
     date: "Primeira data", repeat: "Repetir", once: "Uma vez", daily: "Diariamente", weekly: "Semanalmente",
     monthly: "Mensalmente", yearly: "Anualmente", notes: "Notas (opcional)", save: "Guardar", remove: "Eliminar",

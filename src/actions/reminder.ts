@@ -3,11 +3,24 @@
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { requireUserId } from "@/lib/account";
-import { isOccurrence, isRecurrence } from "@/lib/agenda";
+import { calendarDate, isOccurrence, isRecurrence } from "@/lib/agenda";
+import { getLocale } from "@/lib/i18n";
 import { getDb } from "@/lib/db";
 import { dateOnly, kinds } from "@/lib/form-data";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function savePreferences(form: FormData) {
+  const id = await requireUserId();
+  const timezone = String(form.get("timezone") ?? "");
+  if (timezone !== "UTC" && !Intl.supportedValuesOf("timeZone").includes(timezone)) redirect("/agenda?error=invalid");
+
+  await getDb().user.update({
+    where: { id }, data: { timezone, locale: await getLocale(), emailReminders: form.get("emailReminders") === "on" },
+  });
+  revalidatePath("/agenda");
+  redirect("/agenda");
+}
 
 export async function createReminder(form: FormData) {
   const userId = await requireUserId();
@@ -80,7 +93,7 @@ export async function completeReminder(id: string, form: FormData) {
       SELECT id FROM "Reminder" WHERE id = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE
     `;
     if (!locked.length) return "missing";
-    const reminder = await tx.reminder.findUniqueOrThrow({ where: { id } });
+    const reminder = await tx.reminder.findUniqueOrThrow({ where: { id }, include: { user: { select: { timezone: true } } } });
     if (!isRecurrence(reminder.recurrence) || !isOccurrence(reminder.startOn, reminder.recurrence, dueOn)) return "invalid";
 
     const created = await tx.reminderCompletion.createMany({
@@ -88,7 +101,8 @@ export async function completeReminder(id: string, form: FormData) {
     });
     if (created.count && addToJournal) {
       await tx.entry.create({
-        data: { bonsaiId: reminder.bonsaiId, kind, performedOn: dueOn, notes: reminder.notes },
+        data: { bonsaiId: reminder.bonsaiId, kind, performedOn: calendarDate(reminder.user.timezone),
+          notes: [reminder.title, reminder.notes].filter(Boolean).join("\n").slice(0, 5000) },
       });
     }
 
@@ -98,5 +112,6 @@ export async function completeReminder(id: string, form: FormData) {
   if (result === "invalid") redirect("/agenda?error=invalid");
   revalidatePath("/agenda");
   revalidatePath("/collection");
+  revalidatePath("/collection/[id]", "page");
   redirect("/agenda");
 }

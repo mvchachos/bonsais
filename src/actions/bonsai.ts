@@ -3,9 +3,29 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUserId } from "@/lib/account";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { dateOnly, kinds, origins } from "@/lib/form-data";
 import { notFound } from "next/navigation";
+import { uuid } from "@/lib/photo";
+
+export async function changePhoto(bonsaiId: string, id: string, action: "cover" | "delete") {
+  const userId = await requireUserId();
+  if (!uuid.test(bonsaiId) || !uuid.test(id)) notFound();
+
+  const where = { id, bonsaiId, bonsai: { userId } };
+  await getDb().$transaction(async (tx) => {
+    if (action === "delete") {
+      const result = await tx.photo.deleteMany({ where });
+      if (!result.count) notFound();
+    } else if (action === "cover") {
+      await tx.photo.updateMany({ where: { bonsaiId, bonsai: { userId }, cover: true }, data: { cover: false } });
+      const result = await tx.photo.updateMany({ where, data: { cover: true } });
+      if (!result.count) notFound();
+    } else notFound();
+  });
+  revalidatePath("/collection");
+  revalidatePath(`/collection/${bonsaiId}`);
+}
 
 export async function createBonsai(form: FormData) {
   const userId = await requireUserId();
@@ -24,7 +44,7 @@ export async function createBonsai(form: FormData) {
     redirect("/collection?error=invalid");
   }
 
-  await db.bonsai.create({
+  await getDb().bonsai.create({
     data: { userId, species, alias: alias || null, notes: notes || null, acquiredOn, speciesDataset: dataset || null, speciesKey: taxonKey || null },
   });
   revalidatePath("/collection");
@@ -46,10 +66,10 @@ export async function updateBonsai(id: string, form: FormData) {
       (price && !/^\d{1,10}(\.\d{1,2})?$/.test(price)) || (acquired && !acquiredOn)) {
     redirect(`/collection/${id}?error=invalid`);
   }
-  const existing = await db.bonsai.findFirst({ where: { id, userId } });
+  const existing = await getDb().bonsai.findFirst({ where: { id, userId } });
   if (!existing) notFound();
 
-  const result = await db.bonsai.updateMany({
+  const result = await getDb().bonsai.updateMany({
     where: { id, userId },
     data: {
       species, alias: alias || null, notes: notes || null, origin: origin || null,
@@ -65,7 +85,7 @@ export async function updateBonsai(id: string, form: FormData) {
 
 export async function deleteBonsai(id: string) {
   const userId = await requireUserId();
-  const result = await db.bonsai.deleteMany({ where: { id, userId } });
+  const result = await getDb().bonsai.deleteMany({ where: { id, userId } });
   if (!result.count) notFound();
 
   revalidatePath("/collection");
@@ -81,15 +101,15 @@ export async function saveEntry(bonsaiId: string, entryId: string | null, form: 
     redirect(`/collection/${bonsaiId}?error=invalid`);
   }
   if (entryId) {
-    const result = await db.entry.updateMany({
+    const result = await getDb().entry.updateMany({
       where: { id: entryId, bonsaiId, bonsai: { userId } },
       data: { kind, notes: notes || null, performedOn: performed },
     });
     if (!result.count) notFound();
   } else {
-    const bonsai = await db.bonsai.findFirst({ where: { id: bonsaiId, userId }, select: { id: true } });
+    const bonsai = await getDb().bonsai.findFirst({ where: { id: bonsaiId, userId }, select: { id: true } });
     if (!bonsai) notFound();
-    await db.entry.create({ data: { bonsaiId, kind, notes: notes || null, performedOn: performed } });
+    await getDb().entry.create({ data: { bonsaiId, kind, notes: notes || null, performedOn: performed } });
   }
   revalidatePath(`/collection/${bonsaiId}`);
   redirect(`/collection/${bonsaiId}`);
@@ -97,7 +117,7 @@ export async function saveEntry(bonsaiId: string, entryId: string | null, form: 
 
 export async function deleteEntry(bonsaiId: string, entryId: string) {
   const userId = await requireUserId();
-  const result = await db.entry.deleteMany({ where: { id: entryId, bonsaiId, bonsai: { userId } } });
+  const result = await getDb().entry.deleteMany({ where: { id: entryId, bonsaiId, bonsai: { userId } } });
   if (!result.count) notFound();
 
   revalidatePath(`/collection/${bonsaiId}`);
