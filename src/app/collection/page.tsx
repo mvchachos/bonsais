@@ -1,0 +1,53 @@
+import { createBonsai } from "@/actions/bonsai";
+import { logout } from "@/actions/auth";
+import { requireUserId } from "@/lib/account";
+import { db } from "@/lib/db";
+import { getMessages } from "@/lib/i18n";
+import { SpeciesInput } from "@/components/species-input";
+import Link from "next/link";
+
+export default async function Collection({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const userId = await requireUserId();
+  const [{ t }, bonsais, params] = await Promise.all([
+    getMessages(),
+    db.bonsai.findMany({ where: { userId }, orderBy: { createdAt: "desc" } }),
+    searchParams,
+  ]);
+
+  return (
+    <div className="container">
+      <div className="page-heading">
+        <div><span className="eyebrow">BONSAIS / JOURNAL</span><h1>{t.collection}</h1><p>{t.collectionIntro}</p></div>
+        <form action={logout}><button type="submit" className="secondary">{t.signout}</button></form>
+      </div>
+      <div className="collection-layout">
+        <section>
+          {bonsais.length === 0 ? <p className="panel empty">{t.empty}</p> : (
+            <div className="card-grid">
+              {bonsais.map((bonsai) => (
+                <article className="panel tree-card" key={bonsai.id}>
+                  <div className="tree-illustration" aria-hidden="true">✳</div>
+                  <h2>{bonsai.alias || bonsai.species}</h2>
+                  {bonsai.alias && <p><i>{bonsai.species}</i></p>}
+                  {bonsai.notes && <p>{bonsai.notes}</p>}
+                  <Link href={`/collection/${bonsai.id}`}>{t.details}</Link>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+        <section className="panel create-panel">
+          <h2>{t.add}</h2>
+          {params.error && <p className="notice error" role="alert">{t.invalid}</p>}
+          <form action={createBonsai} className="form-grid">
+            <SpeciesInput labels={{ species: t.species, hint: t.speciesHint, loading: t.speciesLoading, unavailable: t.speciesUnavailable, credit: t.speciesCredit }} />
+            <label>{t.alias}<input name="alias" maxLength={200} /></label>
+            <label>{t.acquired}<input name="acquired" type="date" /></label>
+            <label>{t.notes}<textarea name="notes" maxLength={5000} rows={3} /></label>
+            <button className="primary" type="submit">{t.save}</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  );
+}

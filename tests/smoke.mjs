@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
+import pg from "pg";
+
+const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3217";
+const password = "temporary-test-password";
+const identifier = crypto.randomUUID();
+const databaseUrl = process.env.TEST_DATABASE_URL;
+if (!databaseUrl) throw new Error("TEST_DATABASE_URL must point to a disposable database");
+
+class Client {
+  cookies = new Map();
+
+  async request(path, options = {}) {
+    const headers = new Headers(options.headers);
+    headers.set("origin", base);
+    headers.set("x-vercel-forwarded-for", `test-${identifier}`);
+    if (this.cookies.size) {
+      headers.set("cookie", [...this.cookies].map(([key, value]) => `${key}=${value}`).join("; "));
+    }
+
+    const response = await fetch(new URL(path, base), { ...options, headers, redirect: "manual" });
+    for (const cookie of response.headers.getSetCookie()) {
+      const [pair] = cookie.split(";");
+      const separator = pair.indexOf("=");
+      this.cookies.set(pair.slice(0, separator), pair.slice(separator + 1));
+    }
+
+    return response;
+  }
+
+  async submit(path, field, values, suppliedHtml) {
+    let html = suppliedHtml;
+    if (!html) {
+      const page = await this.request(path);
+      assert.equal(page.status, 200);
+      html = await page.text();
+    }
+    const forms = html.match(/<form\b[\s\S]*?<\/form>/g) ?? [];
+    const form = forms.find((item) => item.includes(`name="${field}"`));
+    assert.ok(form, `Form with ${field} was not found`);
+    const data = new FormData();
+    const actionInputs = (form.match(/<input\b[^>]*>/g) ?? []).filter((input) => /name="\$ACTION_/.test(input));
+    assert.ok(actionInputs.length, "Server action was not found");
+    for (const input of actionInputs) {
+      const name = input.match(/name="([^"]+)"/)?.[1];
+      const value = input.match(/value="([^"]*)"/)?.[1] ?? "";
+      assert.ok(name);
+      data.set(name, value.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&"));
+    }
+    for (const [name, value] of Object.entries(values)) data.set(name, value);
+
+    return this.request(path, { method: "POST", body: data });
+  }
+}
+
+async function signupAndLogin(client, email) {
+  const signup = await client.submit("/signup", "confirmPassword", { email, password, confirmPassword: password });
+  assert.equal(signup.status, 303);
+  assert.match(signup.headers.get("location") ?? "", /\/login\?registered=1/);
+
+  const login = await client.submit("/login", "password", { email, password });
+  assert.equal(login.status, 303);
+  assert.match(login.headers.get("location") ?? "", /\/collection/);
+}
+
+const first = new Client();
+const second = new Client();
+const firstEmail = `first-${identifier}@example.invalid`;
+await signupAndLogin(first, firstEmail);
+await signupAndLogin(second, `second-${identifier}@example.invalid`);
+
+const created = await first.submit("/collection", "species", {
+  species: `Acer-${identifier}`, alias: "Private test tree", acquired: "", notes: "",
+});
+assert.equal(created.status, 303);
+const collection = await (await first.request("/collection")).text();
+assert.match(collection, new RegExp(identifier));
+const detailPath = collection.match(/href="(\/collection\/[0-9a-f-]{36})"/)?.[1];
+assert.ok(detailPath, "Created bonsai detail link was not found");
+assert.equal((await second.request(detailPath)).status, 404);
+const ownerDetail = await (await first.request(detailPath)).text();
+const forbiddenUpdate = await second.submit(detailPath, "species", {
+  species: "Unauthorized", alias: "", origin: "", acquired: "", price: "", notes: "",
+}, ownerDetail);
+assert.equal(forbiddenUpdate.status, 404);
+const entry = await first.submit(detailPath, "kind", { kind: "repotting", performed: "2025-02-28", notes: "Journal test" });
+assert.equal(entry.status, 303);
+assert.match(await (await first.request(detailPath)).text(), /Journal test/);
+assert.doesNotMatch(await (await second.request("/collection")).text(), new RegExp(identifier));
+assert.equal((await new Client().request("/collection")).status, 307);
+assert.equal((await new Client().request("/api/species?q=Acer")).status, 401);
+
+const response = await first.request("/api/species?q=Acer");
+assert.equal(response.status, 200);
+const suggestions = await response.json();
+assert.ok(suggestions.some((suggestion) => suggestion.name.startsWith("Acer")));
+
+const language = await second.submit("/collection", "locale", { locale: "ar" });
+assert.equal(language.status, 200);
+assert.match(await (await second.request("/collection")).text(), /dir="rtl"/);
+
+const database = new pg.Client({ connectionString: databaseUrl });
+await database.connect();
+try {
+  const token = randomBytes(32).toString("base64url");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  await database.query('UPDATE "User" SET "resetTokenHash" = $1, "resetExpiresAt" = NOW() + INTERVAL \'1 hour\' WHERE email = $2', [tokenHash, firstEmail]);
+  const path = `/reset-password?token=${token}`;
+  const newPassword = "another-temporary-test-password";
+  const reset = await first.submit(path, "confirmPassword", { token, password: newPassword, confirmPassword: newPassword });
+  assert.match(reset.headers.get("location") ?? "", /\/login\?reset=1/);
+  assert.equal((await first.request("/collection")).status, 307);
+  const replay = await first.submit(path, "confirmPassword", { token, password: newPassword, confirmPassword: newPassword });
+  assert.match(replay.headers.get("location") ?? "", /\/reset-password\?error=invalid/);
+  const relogin = await new Client().submit("/login", "password", { email: firstEmail, password: newPassword });
+  assert.match(relogin.headers.get("location") ?? "", /\/collection/);
+} finally {
+  await database.end();
+}
+
+console.log("Authentication, password reset, collection isolation, species search, and RTL smoke checks passed.");
