@@ -6,12 +6,12 @@ It is **not ready for production**.
 ## Current status
 
 Implemented: email/password accounts, password recovery, per-user collection
-creation and editing, journal entries, scientific-name suggestions, and interface
+creation, editing and search, journal entries, scientific-name suggestions, and interface
 translations for English, Spanish, Chinese, Hindi, Arabic and Portuguese.
 Arabic uses a right-to-left layout.
 
 Still to implement: private image uploads and photo comparison, reminders,
-recurring tasks, email digests, collection search, deployment configuration,
+recurring tasks, email digests, deployment configuration,
 and production hardening. The database includes preliminary models for some of
 these features; their presence does not mean the features are available.
 
@@ -41,11 +41,16 @@ npm run dev
 
 Prisma reads `.env` through `prisma.config.ts`. Next.js also reads `.env.local`;
 if using that file, provide `DATABASE_URL` to Prisma separately.
+The build does not require `DATABASE_URL`, but the application needs it at
+runtime for authentication and collection operations, and migrations need it
+when they run. Configure it for each deployed environment, such as Vercel
+Production and Preview, before using those features.
 
 ## Checks
 
 ```sh
 npm test
+npm run test:build
 npm run typecheck
 npm run build
 ```

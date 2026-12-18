@@ -76,6 +76,11 @@ const created = await first.submit("/collection", "species", {
 assert.equal(created.status, 303);
 const collection = await (await first.request("/collection")).text();
 assert.match(collection, new RegExp(identifier));
+assert.match(await (await first.request("/collection?q=private%20TEST")).text(), new RegExp(identifier));
+assert.match(await (await first.request("/collection?q=acer-")).text(), new RegExp(identifier));
+assert.doesNotMatch(await (await first.request("/collection?q=nomatch")).text(), new RegExp(identifier));
+assert.doesNotMatch(await (await first.request("/collection?q=%25")).text(), new RegExp(identifier));
+assert.doesNotMatch(await (await second.request(`/collection?q=${identifier}`)).text(), new RegExp(`Acer-${identifier}`));
 const detailPath = collection.match(/href="(\/collection\/[0-9a-f-]{36})"/)?.[1];
 assert.ok(detailPath, "Created bonsai detail link was not found");
 assert.equal((await second.request(detailPath)).status, 404);
@@ -103,6 +108,16 @@ assert.match(await (await second.request("/collection")).text(), /dir="rtl"/);
 const database = new pg.Client({ connectionString: databaseUrl });
 await database.connect();
 try {
+  const photoId = crypto.randomUUID();
+  const bonsaiId = detailPath.split("/").at(-1);
+  await database.query(
+    'INSERT INTO "Photo" (id, "bonsaiId", pathname, "takenOn") VALUES ($1, $2, $3, CURRENT_DATE)',
+    [photoId, bonsaiId, `test/${photoId}`],
+  );
+  assert.equal((await new Client().request(`/api/photos/${photoId}`)).status, 401);
+  assert.equal((await second.request(`/api/photos/${photoId}`)).status, 404);
+  assert.equal((await first.request("/api/photos/not-a-uuid")).status, 404);
+
   const token = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   await database.query('UPDATE "User" SET "resetTokenHash" = $1, "resetExpiresAt" = NOW() + INTERVAL \'1 hour\' WHERE email = $2', [tokenHash, firstEmail]);

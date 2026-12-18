@@ -1,18 +1,28 @@
 import { createBonsai } from "@/actions/bonsai";
 import { logout } from "@/actions/auth";
 import { requireUserId } from "@/lib/account";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { getMessages } from "@/lib/i18n";
 import { SpeciesInput } from "@/components/species-input";
 import Link from "next/link";
 
-export default async function Collection({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function Collection({ searchParams }: { searchParams: Promise<{ error?: string; q?: string | string[] }> }) {
   const userId = await requireUserId();
-  const [{ t }, bonsais, params] = await Promise.all([
-    getMessages(),
-    db.bonsai.findMany({ where: { userId }, orderBy: { createdAt: "desc" } }),
-    searchParams,
-  ]);
+  const [{ t }, params] = await Promise.all([getMessages(), searchParams]);
+  const query = typeof params.q === "string" ? params.q.trim().slice(0, 200) : "";
+  const search = query.replace(/[\\%_]/g, "\\$&");
+  const bonsais = await getDb().bonsai.findMany({
+    where: {
+      userId,
+      ...(search && {
+        OR: [
+          { species: { contains: search, mode: "insensitive" } },
+          { alias: { contains: search, mode: "insensitive" } },
+        ],
+      }),
+    },
+    orderBy: { createdAt: "desc" },
+  });
 
   return (
     <div className="container">
@@ -22,7 +32,11 @@ export default async function Collection({ searchParams }: { searchParams: Promi
       </div>
       <div className="collection-layout">
         <section>
-          {bonsais.length === 0 ? <p className="panel empty">{t.empty}</p> : (
+          <form action="/collection" className="form-grid collection-search" role="search">
+            <label>{t.searchCollection}<input name="q" type="search" defaultValue={query} maxLength={200} /></label>
+            <button type="submit" className="secondary">{t.search}</button>
+          </form>
+          {bonsais.length === 0 ? <p className="panel empty">{query ? t.noSearchResults : t.empty}</p> : (
             <div className="card-grid">
               {bonsais.map((bonsai) => (
                 <article className="panel tree-card" key={bonsai.id}>

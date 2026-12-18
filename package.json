@@ -9,6 +9,7 @@
     "start": "next start",
     "typecheck": "prisma generate && tsc --noEmit",
     "test": "node --test --experimental-strip-types tests/*.test.ts",
+    "test:build": "node --test tests/build-no-database.mjs",
     "test:smoke": "node tests/smoke.mjs"
   },
   "dependencies": {

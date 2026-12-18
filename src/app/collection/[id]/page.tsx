@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { deleteBonsai, deleteEntry, saveEntry, updateBonsai } from "@/actions/bonsai";
 import { DeleteButton } from "@/components/delete-button";
 import { requireUserId } from "@/lib/account";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { kinds, origins } from "@/lib/form-data";
 import { getMessages } from "@/lib/i18n";
 
@@ -17,7 +17,7 @@ export default async function BonsaiDetail({ params, searchParams }: {
 
   const [{ t, locale }, query, bonsai] = await Promise.all([
     getMessages(), searchParams,
-    db.bonsai.findFirst({
+    getDb().bonsai.findFirst({
       where: { id, userId },
       include: { entries: { orderBy: [{ performedOn: "desc" }, { createdAt: "desc" }] } },
     }),

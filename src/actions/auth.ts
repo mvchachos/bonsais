@@ -5,7 +5,7 @@ import { AuthError } from "next-auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/auth";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { allowAttempt } from "@/lib/rate-limit";
 import { Prisma } from "@/generated/prisma/client";
 import { createHash, randomBytes } from "node:crypto";
@@ -43,7 +43,7 @@ export async function register(form: FormData) {
 
   const passwordHash = await hash(password, 12);
   try {
-    await db.user.create({ data: { email, passwordHash } });
+    await getDb().user.create({ data: { email, passwordHash } });
   } catch (error) {
     if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
       throw error;
@@ -71,11 +71,11 @@ export async function requestPasswordReset(form: FormData) {
     redirect("/forgot-password?error=unavailable");
   }
 
-  const user = email.length <= 254 ? await db.user.findUnique({ where: { email } }) : null;
+  const user = email.length <= 254 ? await getDb().user.findUnique({ where: { email } }) : null;
   if (user) {
     const token = randomBytes(32).toString("base64url");
     const tokenHash = createHash("sha256").update(token).digest("hex");
-    await db.user.update({
+    await getDb().user.update({
       where: { id: user.id },
       data: { resetTokenHash: tokenHash, resetExpiresAt: new Date(Date.now() + 60 * 60_000) },
     });
@@ -108,7 +108,7 @@ export async function resetPassword(form: FormData) {
 
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const passwordHash = await hash(password, 12);
-  const result = await db.user.updateMany({
+  const result = await getDb().user.updateMany({
     where: { resetTokenHash: tokenHash, resetExpiresAt: { gt: new Date() } },
     data: { passwordHash, resetTokenHash: null, resetExpiresAt: null, sessionVersion: { increment: 1 } },
   });
