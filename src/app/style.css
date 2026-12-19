@@ -304,13 +304,12 @@ button:has(> .action-icon) { display: inline-flex; align-items: center; justify-
 .collection-layout > .panel { border: 1px solid #dfe8eb; }
 .tree-agenda {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: .75rem;
-  overflow-x: auto;
   padding: .35rem;
   margin-block: -.35rem -.85rem;
   font-size: .875rem;
-  scrollbar-width: thin;
 }
 .tree-agenda h2 { margin: 0; font-size: inherit; }
 .tree-agenda a { color: inherit; }
