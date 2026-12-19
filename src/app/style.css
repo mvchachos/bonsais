@@ -70,7 +70,6 @@ input, textarea, .form-grid select { width: 100%; padding: .75rem; border: 1px s
 .error { background: #ffebeb; color: #861b1b; }
 .container { max-width: 1200px; margin: auto; padding: 3rem 1.5rem; }
 .page-heading { display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 2rem; }
-.add-link { text-decoration: none; }
 .page-heading p { margin: 0; font-weight: 500; }
 .page-heading > div { min-width: 0; overflow-wrap: anywhere; }
 .profile { max-width: 960px; }
@@ -99,7 +98,6 @@ input, textarea, .form-grid select { width: 100%; padding: .75rem; border: 1px s
 .tree-illustration { background-color: var(--paper); aspect-ratio: 4/3; }
 .empty { padding: 2rem; text-align: center; font-weight: 700; }
 .empty::before { max-width: 280px; margin: 0 auto 1rem; }
-.create-panel { scroll-margin-top: 1rem; }
 .entry summary, details summary { cursor: pointer; font-weight: 700; }
 .entry summary::marker, details summary::marker { color: #07537b; }
 .gallery { margin-bottom: 1.5rem; }

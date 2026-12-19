@@ -42,9 +42,10 @@ export default async function Collection({ searchParams }: { searchParams: Promi
     <div className="container">
       <div className="page-heading collection-hero">
         <div><span className="eyebrow">{t.brand} / {t.history}</span><h1>{t.collection}</h1><p>{t.collectionIntro}</p></div>
-        <a className="primary add-link" href="#add-tree">+ {t.add}</a>
+        <button className="primary" popoverTarget="add-tree">+ {t.add}</button>
       </div>
-      <div className="collection-layout">
+      {params.error && <p className="notice error" role="alert">{t.invalid}</p>}
+      <div>
         <section>
           <form action="/collection" className="form-grid collection-search" role="search">
             <label>{t.searchCollection}<input id="search" name="q" type="search" defaultValue={query} maxLength={200} /></label>
@@ -73,9 +74,9 @@ export default async function Collection({ searchParams }: { searchParams: Promi
             </div>
           )}
         </section>
-        <section className="panel create-panel" id="add-tree" tabIndex={-1}>
+        <section className="panel editor" id="add-tree" popover="auto" role="dialog" aria-label={t.add} key={`${bonsais[0]?.id}-${params.error}`}>
+          <button className="dismiss" popoverTarget="add-tree" aria-label={t.close}>×</button>
           <h2>{t.add}</h2>
-          {params.error && <p className="notice error" role="alert">{t.invalid}</p>}
           <form action={createBonsai} className="form-grid">
             <SpeciesInput labels={{ species: t.species, hint: t.speciesHint, loading: t.speciesLoading, unavailable: t.speciesUnavailable, credit: t.speciesCredit }} />
             <label>{t.alias}<input name="alias" maxLength={200} /></label>
