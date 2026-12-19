@@ -59,7 +59,7 @@ body:not(:has(.main-nav)) .splash { min-height: 100svh; align-content: center; }
 .splash-art p { max-width: 30ch; margin: .5rem auto 0; font-size: 1.2rem; font-weight: 550; text-wrap: balance; }
 .splash-tree { position: relative; width: min(100%, 480px); aspect-ratio: 3/2; margin: .75rem auto 0; background: url(/bonsai.svg) center / contain no-repeat; }
 @media (prefers-reduced-motion: no-preference) {
-  .splash-tree { animation: bloom 1s cubic-bezier(.2,.7,.25,1) both; }
+  .splash-tree { background-image: url(/bonsai.svg#breeze); animation: bloom 1s cubic-bezier(.2,.7,.25,1) both; }
   .splash-tree i {
     position: absolute;
     left: 70%;

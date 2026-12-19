@@ -12,7 +12,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <div className="splash-art">
         <h1>{t.brand}</h1>
         <div className="splash-tree" aria-hidden="true"><i /><i /><i /></div>
-        <p>{t.tagline}</p>
+        <p>{t.intro}</p>
       </div>
       <section className="panel auth-panel">
         <div className="splash-heading">

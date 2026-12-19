@@ -2,6 +2,7 @@ import Link from "next/link";
 import { completeReminder, createReminder, deleteReminder, updateReminder } from "@/actions/reminder";
 import { DeleteButton } from "@/components/delete-button";
 import { DateField } from "@/components/date-field";
+import { Modal, ModalButton } from "@/components/modal";
 import { requireUserId } from "@/lib/account";
 import { calendarDate, isRecurrence, pendingDates, plusDays, recurrences } from "@/lib/agenda";
 import { agendaMessages } from "@/lib/agenda-messages";
@@ -33,9 +34,15 @@ export default async function Agenda({ searchParams }: {
 
   return (
     <div className="container agenda-page">
-      <div className="page-heading"><h1>{labels.agenda}</h1><Link href="/profile">{labels.preferences}</Link></div>
+      <div className="page-heading">
+        <h1>{labels.agenda}</h1>
+        <div className="tree-actions">
+          <Link href="/profile">{labels.preferences}</Link>
+          <ModalButton className="primary" target="add-reminder">+ {labels.add}</ModalButton>
+        </div>
+      </div>
       {params.error && <p className="notice error" role="alert">{params.error === "completed" ? labels.scheduleLocked : labels.error}</p>}
-      <div className="collection-layout">
+      <div>
         <section>
           <form action="/agenda" className="form-grid collection-search">
             <DateField label={labels.from} name="from" defaultValue={from ? iso(from) : ""} locale={locale} close={t.close} />
@@ -83,8 +90,7 @@ export default async function Agenda({ searchParams }: {
             );
           })}
         </section>
-        <section className="panel">
-          <h2>{labels.add}</h2>
+        <Modal id="add-reminder" title={labels.add} close={t.close} key={`${reminders.length}-${params.error}-${params.tree}`}>
           {bonsais.length > 0 ? (
             <form action={createReminder} className="form-grid">
               <label>{labels.tree}<select name="bonsaiId" defaultValue={params.tree}>{bonsais.map((bonsai) => <option key={bonsai.id} value={bonsai.id}>{bonsai.alias || bonsai.species}</option>)}</select></label>
@@ -94,8 +100,8 @@ export default async function Agenda({ searchParams }: {
               <label>{labels.notes}<textarea name="notes" maxLength={5000} /></label>
               <button className="primary">{labels.save}</button>
             </form>
-          ) : <p>{t.empty}</p>}
-        </section>
+          ) : <><p>{t.empty}</p><Link href="/collection">{t.collection}</Link></>}
+        </Modal>
       </div>
     </div>
   );
