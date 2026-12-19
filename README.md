@@ -12,8 +12,8 @@ Arabic uses a right-to-left layout.
 Search covers your trees, tree notes, journal notes and work types, and agenda
 titles and notes. Results link directly to matching timeline entries and tasks.
 On mobile, the bottom bar opens the collection, search and agenda.
-The sign-in scene loops through day and night. Use the pause control to
-freeze it, or enable reduced motion on your device for a static illustration.
+The sign-in scene loops through day and night. Enable reduced motion on
+your device for a static illustration.
 The tree header shows the chosen cover or the latest photo and links to the
 timeline and gallery. Add and edit actions open dialogs; deletion has a
 separate confirmation. Dialogs block interaction with the page until dismissed. Use the close button

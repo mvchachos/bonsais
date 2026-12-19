@@ -11,7 +11,6 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
     <div className="auth-layout splash">
       <div className="splash-art">
         <h1>{t.brand}</h1>
-        <input className="pause-scene" type="checkbox" aria-label={t.pauseScene} title={t.pauseScene} />
         <svg className="splash-tree" viewBox="0 0 480 320" aria-hidden="true">
           <defs>
             <clipPath id="horizon"><circle cx="240" cy="151" r="144" /></clipPath>
@@ -43,7 +42,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             <use className="needles" href="/bonsai.svg#needles" />
             {[[394, 163], [330, 174], [108, 144], [164, 122], [190, 141], [357, 107], [300, 116], [202, 72], [255, 43], [306, 59]].map(([x, y], i) => (
               <g key={x} transform={`translate(${x} ${y}) scale(${i % 2 ? .62 : .9})`}>
-                <use className="blossom" href="#flower" style={{ animationDelay: `${5 + i * .2}s` }} />
+                <use className="blossom" href="#flower" style={{ animationDelay: `${7.5 + i * .3}s` }} />
               </g>
             ))}
           </g>

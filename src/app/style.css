@@ -60,10 +60,9 @@ body:not(:has(.main-nav)) .splash { min-height: 100svh; align-content: center; }
 .splash-tree { display: block; width: min(100%, 520px); margin: .75rem auto 0; fill: var(--ink); }
 .sky { fill: var(--blue); }
 .stars, .petal, .moon, .rays { opacity: 0; }
-.pause-scene { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .splash {
-    --cycle: 16s ease-in-out infinite both;
+    --cycle: 24s ease-in-out infinite both;
     --shade: 1;
     position: relative;
     isolation: isolate;
@@ -77,25 +76,6 @@ body:not(:has(.main-nav)) .splash { min-height: 100svh; align-content: center; }
   .splash-art :is(h1, p), .splash .auth-panel { position: relative; z-index: 1; }
   .splash-art h1 { animation: lettering var(--cycle); }
   .splash .auth-panel { animation: cast-shadow var(--cycle); }
-  .pause-scene {
-    appearance: none;
-    display: grid;
-    place-items: center;
-    position: absolute;
-    z-index: 2;
-    inset-block-start: .5rem;
-    inset-inline-end: .5rem;
-    width: 44px;
-    height: 44px;
-    margin: 0;
-    padding: 0;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-  }
-  .pause-scene::after { content: ""; width: 5px; height: 15px; border-inline: 4px solid; }
-  .pause-scene:checked::after { width: 0; height: 0; border: 8px solid transparent; border-right: 0; border-left: 13px solid; }
-  .splash:has(.pause-scene:checked), .splash:has(.pause-scene:checked) * { animation-play-state: paused; }
   .sky { animation: dawn var(--cycle); }
   .stars, .moon { animation: starlight var(--cycle); }
   .sun { animation: sunrise var(--cycle); }
@@ -103,15 +83,15 @@ body:not(:has(.main-nav)) .splash { min-height: 100svh; align-content: center; }
   .wind { stroke-dasharray: 110; animation: breeze var(--cycle); }
   .sapling { transform-origin: 240px 242px; animation: grow var(--cycle); }
   .branch { animation: sprout var(--cycle); }
-  .lower { transform-origin: 350px 174px; animation-delay: 2s; }
-  .left { transform-origin: 152px 151px; animation-delay: 2.35s; }
-  .right { transform-origin: 315px 126px; animation-delay: 2.7s; }
-  .crown { transform-origin: 250px 78px; animation-delay: 3.05s; }
+  .lower { transform-origin: 350px 174px; animation-delay: 3s; }
+  .left { transform-origin: 152px 151px; animation-delay: 3.525s; }
+  .right { transform-origin: 315px 126px; animation-delay: 4.05s; }
+  .crown { transform-origin: 250px 78px; animation-delay: 4.575s; }
   .needles { animation: detail var(--cycle); }
   .blossom { animation: flower var(--cycle); }
   .petal { animation: drift var(--cycle); }
-  .petal:nth-last-child(2) { fill: white; animation-delay: .55s; }
-  .petal:last-child { fill: var(--blue); animation-delay: 1.1s; }
+  .petal:nth-last-child(2) { fill: white; animation-delay: .825s; }
+  .petal:last-child { fill: var(--blue); animation-delay: 1.65s; }
 }
 @keyframes daylight {
   0%, 100% { background-color: #a6cdff; }
