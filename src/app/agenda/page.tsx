@@ -50,7 +50,7 @@ export default async function Agenda({ searchParams }: {
             const locked = reminder.completions.length > 0;
 
             return (
-              <article className="panel section-gap" key={reminder.id}>
+              <article id={`task-${reminder.id}`} className="panel section-gap" key={reminder.id}>
                 <h2>{reminder.title}</h2>
                 <p><Link href={`/collection/${reminder.bonsaiId}`}>{reminder.bonsai.alias || reminder.bonsai.species}</Link></p>
                 {reminder.notes && <p>{reminder.notes}</p>}

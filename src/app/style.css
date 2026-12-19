@@ -18,6 +18,8 @@ button, select { cursor: pointer; }
 .brand { margin-inline-end: auto; font-size: 1.5rem; font-weight: 750; letter-spacing: -.05em; }
 .brand svg { width: 40px; }
 .main-nav { display: flex; gap: .5rem; margin-inline-end: 1rem; }
+.topbar { box-shadow: 0 4px 12px #12233514; }
+.main-nav svg { display: none; }
 .main-nav a, .logout, .account-link { min-height: 44px; padding-inline: .8rem; border-radius: var(--radius); }
 .main-nav a:hover, .logout:hover { text-decoration: underline; text-underline-offset: .3em; }
 .account-link, .logout { justify-content: center; min-width: 44px; padding-inline: .6rem; }
@@ -89,7 +91,10 @@ input, textarea, .form-grid select { width: 100%; padding: .75rem; border: 1px s
 .tree-card p { margin: 0 1.25rem 1rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tree-card a { margin: auto 1.25rem 0; padding: 1rem 0; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: var(--ink); }
 .tree-card a::before { content: ""; order: 1; width: .45rem; height: .45rem; border-block-start: 2px solid; border-inline-end: 2px solid; transform: rotate(45deg); }
-.tree-card a::after { content: ""; position: absolute; inset: 0; }
+.tree-card a:last-child::after { content: ""; position: absolute; inset: 0; }
+.tree-card .match { position: relative; z-index: 1; font-size: .9rem; color: #07537b; gap: .75rem; }
+.tree-card .match:hover { text-decoration: underline; }
+.tree-card .match::before { flex: none; }
 .tree-card:hover { outline: 2px solid var(--blue); }
 .tree-illustration { background-color: var(--paper); aspect-ratio: 4/3; }
 .empty { padding: 2rem; text-align: center; font-weight: 700; }
@@ -107,12 +112,31 @@ input, textarea, .form-grid select { width: 100%; padding: .75rem; border: 1px s
 .gallery .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: end; }
 .form-grid label, .form-grid input, .form-grid select, .collection-layout > * { min-width: 0; }
 .overdue { color: #861b1b; }
+#search, article[id], #photos { scroll-margin-block: 1.5rem; }
+article:target, #search:target { outline: 3px solid #07537b; outline-offset: 3px; }
+.tree-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.tree-detail aside p, .event p { white-space: pre-wrap; }
+.event { position: relative; border-inline-start: 1px solid var(--border); padding-bottom: 2rem; padding-inline-start: 1.5rem; margin-inline-start: .4rem; }
+.event:last-child { padding-bottom: 0; }
+.event::before { content: ""; position: absolute; inset-inline-start: -.4rem; top: .4rem; width: .75rem; height: .75rem; border-radius: 50%; background: var(--blue); }
+.event time { font: .85rem ui-monospace, monospace; color: #435467; }
+.event h3, .event p { margin: .25rem 0 .75rem; }
+.event img { max-width: 100%; margin-inline-end: .5rem; }
+.event summary { color: #07537b; font-size: .875rem; font-weight: 500; padding-block: .5rem; }
+.editor { width: min(30rem, 92vw); max-height: 90dvh; border: 0; color: var(--ink); overscroll-behavior: contain; }
+.editor::backdrop { background: #12233580; }
+.editor h2 { margin-top: 0; padding-inline-end: 2rem; }
+.dismiss { position: absolute; inset-inline-end: .75rem; top: .75rem; width: 44px; height: 44px; border: 0; background: transparent; color: inherit; font-size: 1.6rem; }
 @media (max-width: 750px) {
   .topbar { padding: .7rem 1rem; gap: .35rem; }
   .brand { font-size: 1.2rem; }
   .brand svg { width: 32px; }
-  .main-nav { order: 1; width: 100%; margin: 0; font-size: .9rem; }
-  .main-nav a { flex: 1; justify-content: center; text-align: center; }
+  body:has(.main-nav) { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  html:has(.main-nav) { scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  .main-nav { position: fixed; inset: auto 0 0; z-index: 5; background: white; box-shadow: 0 -3px 14px #12233518; padding: .4rem 0 calc(.4rem + env(safe-area-inset-bottom)); margin: 0; gap: 0; }
+  .main-nav a { flex: 1; flex-direction: column; gap: .2rem; padding: .25rem; font-size: .78rem; text-align: center; }
+  .main-nav svg { display: block; width: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+  .main-nav a:hover, .main-nav a:focus-visible { background: #e7f5ff; text-decoration: none; }
   .logout span { display: none; }
   .auth-layout, .collection-layout, .profile-grid { grid-template-columns: minmax(0, 1fr); }
   .auth-layout { min-height: auto; gap: 1.5rem; padding: 1.5rem 1.35rem 3rem; }

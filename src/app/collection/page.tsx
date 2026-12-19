@@ -4,27 +4,38 @@ import { getDb } from "@/lib/db";
 import { getMessages } from "@/lib/i18n";
 import { SpeciesInput } from "@/components/species-input";
 import Link from "next/link";
+import { kinds, origins } from "@/lib/form-data";
+import { agendaMessages } from "@/lib/agenda-messages";
 
 export default async function Collection({ searchParams }: { searchParams: Promise<{ error?: string; q?: string | string[] }> }) {
   const userId = await requireUserId();
-  const [{ t }, params] = await Promise.all([getMessages(), searchParams]);
+  const [{ t, locale }, params] = await Promise.all([getMessages(), searchParams]);
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 200) : "";
   const search = query.replace(/[\\%_]/g, "\\$&");
+  const contains = { contains: search, mode: "insensitive" as const };
+  const matches = (label: string) => label.toLocaleLowerCase(locale).includes(query.toLocaleLowerCase(locale));
+  const entryFilter = { OR: [{ notes: contains }, { kind: { in: kinds.filter(kind => matches(t[kind])) } }] };
+  const taskFilter = { userId, OR: [{ title: contains }, { notes: contains }] };
   const bonsais = await getDb().bonsai.findMany({
     where: {
       userId,
       ...(search && {
         OR: [
-          { species: { contains: search, mode: "insensitive" } },
-          { alias: { contains: search, mode: "insensitive" } },
+          { species: contains }, { alias: contains }, { notes: contains },
+          { origin: { in: origins.filter(origin => matches(t[origin])) } },
+          { entries: { some: entryFilter } }, { reminders: { some: taskFilter } },
         ],
       }),
     },
     orderBy: { createdAt: "desc" },
-    include: { photos: {
-      select: { id: true }, take: 1,
-      orderBy: [{ cover: "desc" }, { takenOn: "desc" }, { createdAt: "desc" }],
-    } },
+    include: {
+      entries: search ? { where: entryFilter, select: { id: true, performedOn: true, kind: true }, orderBy: { performedOn: "desc" } } : false,
+      reminders: search ? { where: taskFilter, select: { id: true, title: true }, orderBy: { startOn: "asc" } } : false,
+      photos: {
+        select: { id: true }, take: 1,
+        orderBy: [{ cover: "desc" }, { takenOn: "desc" }, { createdAt: "desc" }],
+      },
+    },
   });
 
   return (
@@ -36,7 +47,7 @@ export default async function Collection({ searchParams }: { searchParams: Promi
       <div className="collection-layout">
         <section>
           <form action="/collection" className="form-grid collection-search" role="search">
-            <label>{t.searchCollection}<input name="q" type="search" defaultValue={query} maxLength={200} /></label>
+            <label>{t.searchCollection}<input id="search" name="q" type="search" defaultValue={query} maxLength={200} /></label>
             <button type="submit" className="secondary">{t.search}</button>
           </form>
           {bonsais.length === 0 ? <p className="panel empty">{query ? t.noSearchResults : t.empty}</p> : (
@@ -48,6 +59,14 @@ export default async function Collection({ searchParams }: { searchParams: Promi
                   <h2>{bonsai.alias || bonsai.species}</h2>
                   {bonsai.alias && <p><i>{bonsai.species}</i></p>}
                   {bonsai.notes && <p>{bonsai.notes}</p>}
+                  {bonsai.entries?.map(entry => (
+                    <a className="match" key={entry.id} href={`/collection/${bonsai.id}#entry-${entry.id}`}>
+                      {t.history} · {t[kinds.find(kind => kind === entry.kind) ?? "other"]} · {entry.performedOn.toLocaleDateString(locale, { timeZone: "UTC" })}
+                    </a>
+                  ))}
+                  {bonsai.reminders?.map(task => (
+                    <a className="match" key={task.id} href={`/agenda#task-${task.id}`}>{agendaMessages[locale].agenda} · {task.title}</a>
+                  ))}
                   <Link href={`/collection/${bonsai.id}`}>{t.details}</Link>
                 </article>
               ))}

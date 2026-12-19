@@ -9,6 +9,10 @@ creation, editing and search, journal entries, scientific-name suggestions, and 
 translations for English, Spanish, Chinese, Hindi, Arabic and Portuguese.
 Arabic uses a right-to-left layout.
 
+Search covers your trees, tree notes, journal notes and work types, and agenda
+titles and notes. Results link directly to matching timeline entries and tasks.
+On mobile, the bottom bar opens the collection, search and agenda.
+
 Upload up to eight JPEG, PNG or WebP photos (20 MB each) per selection. The
 browser resizes images over 4 MB before sending them individually. Photos can
 be dated, attached to a saved journal entry, compared in pairs and set as a

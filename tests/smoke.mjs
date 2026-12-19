@@ -77,7 +77,7 @@ assert.match(await (await first.request("/profile")).text(), /Test gardener/);
 assert.doesNotMatch(await (await second.request("/profile")).text(), /Test gardener/);
 
 const created = await first.submit("/collection", "species", {
-  species: `Acer-${identifier}`, alias: "Private test tree", acquired: "", notes: "",
+  species: `Acer-${identifier}`, alias: "Private test tree", acquired: "", notes: "Sunny terrace",
 });
 assert.equal(created.status, 303);
 const collection = await (await first.request("/collection")).text();
@@ -98,6 +98,9 @@ assert.equal(forbiddenUpdate.status, 404);
 const entry = await first.submit(detailPath, "kind", { kind: "repotting", performed: "2025-02-28", notes: "Journal test" });
 assert.equal(entry.status, 303);
 assert.match(await (await first.request(detailPath)).text(), /Journal test/);
+assert.match(await (await first.request("/collection?q=terrace")).text(), new RegExp(identifier));
+assert.match(await (await first.request("/collection?q=JOURNAL")).text(), new RegExp(`${detailPath}#entry-`));
+assert.doesNotMatch(await (await second.request("/collection?q=journal")).text(), /#entry-/);
 assert.doesNotMatch(await (await second.request("/collection")).text(), new RegExp(identifier));
 assert.equal((await new Client().request("/collection")).status, 307);
 assert.equal((await new Client().request("/api/species?q=Acer")).status, 401);
@@ -140,6 +143,10 @@ try {
   assert.equal((await first.submit("/agenda", "bonsaiId", reminder, agenda)).status, 303);
   const pending = await (await first.request("/agenda")).text();
   assert.match(pending, /Trim branches/);
+  for (const term of ["branches", "notes"]) {
+    assert.match(await (await first.request(`/collection?q=${term}`)).text(), /href="\/agenda#task-/);
+    assert.doesNotMatch(await (await second.request(`/collection?q=${term}`)).text(), /Trim branches/);
+  }
   assert.doesNotMatch(await (await second.request("/agenda")).text(), /Trim branches/);
   const completion = { dueOn: today, kind: "pruning", addToJournal: "on" };
   assert.equal((await second.submit("/agenda", "dueOn", completion, pending)).status, 404);
