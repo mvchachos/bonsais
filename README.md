@@ -68,7 +68,9 @@ Redeploy after changes. `MissingSecret` means Auth.js cannot see `AUTH_SECRET`;
 `RESEND_API_KEY` is unrelated. Do not rotate a working secret on each build.
 
 `npm run vercel-build` checks production authentication and database configuration,
-builds Next.js, then runs `prisma migrate deploy` **only in Production**.
+builds Next.js, then checks `prisma migrate status` **only in Production**.
+An up-to-date database needs no migration lock. Otherwise the build runs
+`prisma migrate deploy` with locking enabled and verifies the status again.
 Confirm `DATABASE_URL` targets the intended Neon database and schema and has DDL
 permissions. Use an isolated, already migrated database for previews. If `RateLimit`
 is missing, check `npx prisma migrate status` against the target. For a non-empty
