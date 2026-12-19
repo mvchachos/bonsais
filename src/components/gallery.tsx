@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useContext, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { changePhoto } from "@/actions/bonsai";
 import { DeleteButton } from "@/components/delete-button";
@@ -30,6 +30,84 @@ async function prepare(file: File): Promise<Blob> {
 
 type Item = { id: string; label: string };
 type Messages = Awaited<ReturnType<typeof getMessages>>["t"];
+
+const OpenPhoto = createContext<((id: string) => void) | null>(null);
+
+export function PhotoLink({ id, className, children }: { id: string; className?: string; children: ReactNode }) {
+  const open = useContext(OpenPhoto);
+
+  return (
+    <a className={className} href={`/api/photos/${id}`} aria-haspopup="dialog" onClick={event => {
+      if (!open || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+
+      event.preventDefault();
+      open(id);
+    }}>{children}</a>
+  );
+}
+
+export function PhotoViewer({ photos, name, t, locale, children }: {
+  photos: Item[]; name: string; t: Messages; locale: Locale; children: ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const [index, setIndex] = useState(-1);
+  const photo = photos[index];
+  const direction = locale === "ar" ? -1 : 1;
+
+  function move(step: number) {
+    if (photos.length > 1) setIndex(current => (current + step + photos.length) % photos.length);
+  }
+
+  function open(id: string) {
+    setIndex(photos.findIndex(item => item.id === id));
+    dialog.current?.showModal();
+  }
+
+  return (
+    <div className="container tree-detail">
+      <OpenPhoto.Provider value={open}>{children}</OpenPhoto.Provider>
+      <dialog ref={dialog} className="photo-viewer" aria-label={`${name} · ${t.photos}`}
+        onClose={() => setIndex(-1)}
+        onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}
+        onKeyDown={event => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            event.currentTarget.close();
+
+            return;
+          }
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+
+          event.preventDefault();
+          move(event.key === "ArrowRight" ? direction : -direction);
+        }}>
+        <div className="viewer-bar">
+          <span aria-live="polite">{photo?.label} · <bdi dir="ltr">{index + 1} / {photos.length}</bdi></span>
+          <button className="dismiss" type="button" aria-label={t.close} onClick={() => dialog.current?.close()}>×</button>
+        </div>
+        {photo && <img key={photo.id} src={`/api/photos/${photo.id}`} alt={`${name} · ${photo.label}`} draggable={false}
+          onPointerDown={event => {
+            start.current = event.isPrimary ? { x: event.clientX, y: event.clientY } : null;
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerCancel={() => { start.current = null; }}
+          onPointerUp={event => {
+            if (!start.current) return;
+            const dx = event.clientX - start.current.x;
+            const dy = event.clientY - start.current.y;
+            start.current = null;
+            if (Math.abs(dx) > Math.max(45, Math.abs(dy))) move(dx < 0 ? direction : -direction);
+          }} />}
+        {photos.length > 1 && <>
+          <button type="button" className="viewer-prev" aria-label={t.previousPhoto} onClick={() => move(-1)}>‹</button>
+          <button type="button" className="viewer-next" aria-label={t.nextPhoto} onClick={() => move(1)}>›</button>
+        </>}
+      </dialog>
+    </div>
+  );
+}
 
 export function PhotoForm({ tree, t, action, children }: {
   tree: string; t: Messages; action?: (data: FormData) => Promise<void>; children: ReactNode;
@@ -120,7 +198,7 @@ export function Gallery({ tree, today, entries, photos, t, locale }: {
         ))}</div>}
         <div className="card-grid">{photos.map(({ id, label, cover }) => (
           <div className="photo" key={id}>
-            <a href={`/api/photos/${id}`}><img className="cover" loading="lazy" src={`/api/photos/${id}`} alt={label} /></a>
+            <PhotoLink id={id}><img className="cover" loading="lazy" src={`/api/photos/${id}`} alt={label} /></PhotoLink>
             <label><input type="checkbox" checked={ids.includes(id)} disabled={selected.length === 2 && !ids.includes(id)}
               onChange={(e) => setIds(e.target.checked ? [...ids, id] : ids.filter((key) => key !== id))} /> {label}</label>
             <div className="record-actions">

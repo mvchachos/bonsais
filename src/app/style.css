@@ -268,9 +268,40 @@ body:has(.tree-detail) .topbar { background: var(--yellow); }
 .event::before { content: ""; position: absolute; inset-inline-start: -.4rem; top: .4rem; width: .75rem; height: .75rem; border-radius: 50%; background: var(--blue); }
 .event time { font: .85rem ui-monospace, monospace; color: #435467; }
 .event h3, .event p { margin: .25rem 0 .75rem; }
-.event-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); max-width: 44rem; gap: .6rem; }
+.event-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(46%, 145px), 1fr)); max-width: 44rem; gap: .6rem; }
 .event-photos a:only-child { max-width: 26rem; }
 .event-photos img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: var(--radius); }
+.event-photos img:target { outline: 3px solid #07537b; outline-offset: 3px; }
+.photo-viewer {
+  width: min(96vw, 90rem);
+  height: 94dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  color: white;
+  background: #081421;
+}
+.photo-viewer::backdrop { background: #050f1bf2; }
+.viewer-bar { display: flex; align-items: center; justify-content: space-between; padding: .5rem 1rem; background: var(--ink); }
+.viewer-bar span { font-variant-numeric: tabular-nums; }
+.photo-viewer img { display: block; width: 100%; height: calc(100% - 44px - 1rem); object-fit: contain; touch-action: pan-y pinch-zoom; user-select: none; }
+.photo-viewer button { font-size: 2rem; line-height: 1; }
+.viewer-prev, .viewer-next {
+  position: absolute;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid #ffffff75;
+  color: white;
+  background: #122335cc;
+}
+.viewer-prev { inset-inline-start: .75rem; }
+.viewer-next { inset-inline-end: .75rem; }
+.photo-viewer button:is(:focus-visible, :hover) { color: var(--ink); background: var(--blue); }
 .event .record-actions { margin-top: .75rem; }
 .event::before { box-shadow: 0 0 0 4px #e5f5ff; }
 .event:target, .agenda-page article:target { background: #eef8ff; }

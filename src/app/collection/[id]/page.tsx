@@ -9,7 +9,7 @@ import { requireUserId } from "@/lib/account";
 import { getDb } from "@/lib/db";
 import { kinds, origins } from "@/lib/form-data";
 import { getMessages } from "@/lib/i18n";
-import { Gallery, PhotoForm } from "@/components/gallery";
+import { Gallery, PhotoForm, PhotoLink, PhotoViewer } from "@/components/gallery";
 import { agendaMessages } from "@/lib/agenda-messages";
 import { calendarDate, pendingDates, isRecurrence, plusDays } from "@/lib/agenda";
 
@@ -41,9 +41,11 @@ export default async function BonsaiDetail({ params, searchParams }: {
   const day = calendarDate(bonsai.user.timezone);
   const today = day.toISOString().slice(0, 10);
   const entryPhotos = Map.groupBy(bonsai.photos, photo => photo.entryId);
+  const dailyPhotos = Map.groupBy(entryPhotos.get(null) ?? [], photo => photo.takenOn.getTime());
+  const gallery = bonsai.photos.map(photo => ({ id: photo.id, cover: photo.cover, label: formatDate(photo.takenOn) }));
   const timeline = [
     ...bonsai.entries.map(entry => ({ date: entry.performedOn, entry, photos: entryPhotos.get(entry.id) ?? [] })),
-    ...(entryPhotos.get(null) ?? []).map(photo => ({ date: photo.takenOn, entry: null, photos: [photo] })),
+    ...Array.from(dailyPhotos.values(), photos => ({ date: photos[0].takenOn, entry: null, photos })),
   ].sort((a, b) => b.date.getTime() - a.date.getTime()
     || (b.entry ?? b.photos[0]).createdAt.getTime() - (a.entry ?? a.photos[0]).createdAt.getTime());
   const upcoming = bonsai.reminders.flatMap((task) => {
@@ -62,14 +64,14 @@ export default async function BonsaiDetail({ params, searchParams }: {
   );
 
   return (
-    <div className="container tree-detail">
+    <PhotoViewer photos={gallery} name={name} t={t} locale={locale}>
       <Link href="/collection">{t.back}</Link>
       <div className="tree-hero">
         {cover ? (
-          <a className="tree-portrait" href={`/api/photos/${cover.id}`}>
+          <PhotoLink className="tree-portrait" id={cover.id}>
             <img src={`/api/photos/${cover.id}`} alt={`${name} · ${formatDate(cover.takenOn)}`} />
             <span>{formatDate(cover.takenOn)}</span>
-          </a>
+          </PhotoLink>
         ) : <div className="tree-illustration" aria-hidden="true" />}
         <div className="tree-overview">
           <span className="eyebrow">{t.collection}</span>
@@ -109,13 +111,15 @@ export default async function BonsaiDetail({ params, searchParams }: {
             </div>
             {timeline.length === 0 && <p>{t.noEntries}</p>}
             {timeline.map(({ entry, date, photos }) => (
-              <article className="event" id={entry ? `entry-${entry.id}` : `photo-${photos[0].id}`} key={entry?.id ?? photos[0].id}>
+              <article className="event" id={entry ? `entry-${entry.id}` : undefined} key={entry?.id ?? photos[0].id}>
                 <time dateTime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time>
-                <h3>{entry ? t[kinds.find((kind) => kind === entry.kind) ?? "other"] : t.photos}</h3>
+                <h3>{entry ? t[kinds.find((kind) => kind === entry.kind) ?? "other"] : t.photos}{photos.length > 1 && ` (${photos.length})`}</h3>
                 {entry?.notes && <p>{entry.notes}</p>}
                 {photos.length > 0 && <div className="event-photos">
                   {photos.map(photo => (
-                    <a key={photo.id} href={`/api/photos/${photo.id}`}><img loading="lazy" src={`/api/photos/${photo.id}`} alt={formatDate(photo.takenOn)} /></a>
+                    <PhotoLink key={photo.id} id={photo.id}>
+                      <img id={`photo-${photo.id}`} loading="lazy" src={`/api/photos/${photo.id}`} alt={`${name} · ${formatDate(photo.takenOn)}`} />
+                    </PhotoLink>
                   ))}
                 </div>}
                 {entry && <div className="record-actions">
@@ -138,7 +142,7 @@ export default async function BonsaiDetail({ params, searchParams }: {
         entries={bonsai.entries.map(entry => ({
           id: entry.id, label: `${formatDate(entry.performedOn)} · ${t[kinds.find(k => k === entry.kind) ?? "other"]} · ${entry.notes?.slice(0, 40) ?? ""}`,
         }))}
-        photos={bonsai.photos.map(photo => ({ id: photo.id, cover: photo.cover, label: formatDate(photo.takenOn) }))} />
+        photos={gallery} />
       <Modal id="new-entry" title={t.newEntry} close={t.close} key={`entry-${bonsai.entries.length}-${query.error}`}>
         <PhotoForm tree={id} t={t} action={saveEntry.bind(null, id, null)}>{entryFields()}</PhotoForm>
       </Modal>
@@ -153,6 +157,6 @@ export default async function BonsaiDetail({ params, searchParams }: {
             <button className="primary">{t.save}</button>
           </form>
       </Modal>
-    </div>
+    </PhotoViewer>
   );
 }

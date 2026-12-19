@@ -132,6 +132,16 @@ try {
   assert.match(photoDetail, new RegExp(`class="tree-portrait" href="/api/photos/${photoId}"`));
   assert.match(photoDetail, /aria-controls="photos"/);
   assert.match(photoDetail, /<dialog id="photos"/);
+  const sameDayId = crypto.randomUUID();
+  await database.query(
+    'INSERT INTO "Photo" (id, "bonsaiId", pathname, "takenOn") SELECT $1, "bonsaiId", $2, "takenOn" FROM "Photo" WHERE id = $3',
+    [sameDayId, `test/${sameDayId}`, photoId],
+  );
+  const grouped = await (await first.request(detailPath)).text();
+  const groups = grouped.match(/<div class="event-photos">[\s\S]*?<\/div>/g) ?? [];
+  assert.equal(groups.length, 1);
+  assert.ok(groups[0].includes(photoId) && groups[0].includes(sameDayId));
+  await database.query('DELETE FROM "Photo" WHERE id = $1', [sameDayId]);
   const upload = new FormData();
   upload.set("bonsaiId", bonsaiId);
   upload.set("takenOn", "2025-02-28");
