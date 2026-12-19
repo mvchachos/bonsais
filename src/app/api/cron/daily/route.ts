@@ -1,5 +1,6 @@
 import { del } from "@vercel/blob";
 import { Resend } from "resend";
+import { emailConfig } from "@/lib/email";
 import { getDb } from "@/lib/db";
 import { calendarDate, isRecurrence, pendingDates, plusDays } from "@/lib/agenda";
 import { agendaMessages } from "@/lib/agenda-messages";
@@ -49,8 +50,8 @@ async function digest(userId: string) {
   }
   if (!lines.length) return;
 
-  const { RESEND_API_KEY: key, RESEND_FROM_EMAIL: from, APP_URL: origin } = process.env;
-  if (!key || !from || !origin) throw new Error("Digest delivery is not configured");
+  const { apiKey, from, origin } = emailConfig();
+  if (!apiKey || !origin) throw new Error("Digest delivery is not configured");
   const id = `agenda/${userId}/${today.toISOString().slice(0, 10)}`;
   const claimedAt = new Date();
   const claimed = await db.$executeRaw`
@@ -63,7 +64,7 @@ async function digest(userId: string) {
 
   const where = { id, claimedAt, status: "sending" };
   try {
-    const result = await new Resend(key).emails.send({
+    const result = await new Resend(apiKey).emails.send({
       from, to: user.email, subject: `Bonsais · ${labels.agenda} · ${format.format(today)}`,
       text: [...lines, new URL("/agenda", origin).href].join("\n\n"),
     }, { idempotencyKey: id });

@@ -10,6 +10,7 @@ import { allowAttempt } from "@/lib/rate-limit";
 import { Prisma } from "@/generated/prisma/client";
 import { createHash, randomBytes } from "node:crypto";
 import { Resend } from "resend";
+import { emailConfig } from "@/lib/email";
 import { getMessages } from "@/lib/i18n";
 
 function credentials(form: FormData) {
@@ -63,10 +64,8 @@ export async function requestPasswordReset(form: FormData) {
   if (!(await allowAttempt("reset-ip", ip, 10, 15)) ||
       !(await allowAttempt("reset-email", email, 3, 60))) redirect("/forgot-password?sent=1");
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
-  const appUrl = process.env.APP_URL;
-  if (!apiKey || !from || !appUrl) {
+  const { apiKey, from, origin } = emailConfig();
+  if (!apiKey || !origin) {
     console.error("Password reset email is not configured");
     redirect("/forgot-password?error=unavailable");
   }
@@ -79,7 +78,7 @@ export async function requestPasswordReset(form: FormData) {
       where: { id: user.id },
       data: { resetTokenHash: tokenHash, resetExpiresAt: new Date(Date.now() + 60 * 60_000) },
     });
-    const url = new URL("/reset-password", appUrl);
+    const url = new URL("/reset-password", origin);
     url.searchParams.set("token", token);
     const { t } = await getMessages();
     try {

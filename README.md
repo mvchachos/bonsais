@@ -29,9 +29,11 @@ database for tests. Configure environment variables in a local `.env` file using
 - `AUTH_SECRET`: a randomly generated secret, for example generated with
   `openssl rand -base64 32`.
 - `AUTH_URL`: application origin, e.g. `http://localhost:3000`.
-- `APP_URL`: trusted application origin used to construct password-reset links.
-- `RESEND_API_KEY` and `RESEND_FROM_EMAIL`: required for password-reset email;
-  the sending domain must be verified with Resend.
+- `APP_URL`: optional email link origin. Defaults to `AUTH_URL`, then
+  `https://bonsais.mvcha.com` in Vercel Production.
+- `RESEND_API_KEY`: required for password resets and daily summaries.
+- `RESEND_FROM_EMAIL`: optional sender. `Bonsais <onboarding@resend.dev>`
+  only delivers to the Resend account owner. Use a verified domain for other recipients.
 
 - `BLOB_READ_WRITE_TOKEN`: connect a **private** Vercel Blob store or use
   Vercel's OIDC integration with `BLOB_STORE_ID`. Never expose credentials to clients.
@@ -52,7 +54,7 @@ Production and Preview, before using those features.
 
 ## Vercel production
 
-Use the build command from `vercel.json`. Set `AUTH_URL` and `APP_URL` to
+Use the build command from `vercel.json`. Set `AUTH_URL` to
 `https://bonsais.mvcha.com` and configure the variables above in Production.
 Redeploy after changes. `MissingSecret` means Auth.js cannot see `AUTH_SECRET`;
 `RESEND_API_KEY` is unrelated. Do not rotate a working secret on each build.
@@ -91,7 +93,8 @@ and run `npm run test:smoke`. The test creates accounts and records and makes a
 live request to GBIF. Do not run it against production or personal data.
 For provider tests start the local app with dummy credentials only,
 `CRON_SECRET=local-test-only`, `VERCEL_BLOB_API_URL=http://127.0.0.1:3218`,
-`RESEND_BASE_URL=http://127.0.0.1:3218` and a local `APP_URL`. Set
+`RESEND_BASE_URL=http://127.0.0.1:3218` and a local `AUTH_URL`. Leave
+`APP_URL` and `RESEND_FROM_EMAIL` unset to exercise the defaults. Set
 `TEST_LOCAL_PROVIDERS=1` on the smoke command. This simulates writes,
 deletions, email failure and deduplicated retries, not actual Blob downloads
 or inbox delivery.

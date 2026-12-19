@@ -199,6 +199,14 @@ try {
       assert.match(emails[0].key, /^agenda\//);
       assert.match(emails[0].text, /Trim branches/);
       assert.ok(emails[0].to.includes(firstEmail));
+      const sender = process.env.RESEND_FROM_EMAIL?.trim() || "Bonsais <onboarding@resend.dev>";
+      assert.equal(emails[0].from, sender);
+      assert.ok(emails[0].text.includes(`${base}/agenda`));
+      const recovery = await first.submit("/forgot-password", "email", { email: firstEmail });
+      assert.match(recovery.headers.get("location") ?? "", /forgot-password\?sent=1/);
+      assert.equal(emails.length, 3);
+      assert.equal(emails[2].from, sender);
+      assert.ok(emails[2].text.includes(`${base}/reset-password?token=`));
       assert.equal((await first.submit("/agenda", "timezone", { timezone: "UTC" })).status, 303);
     } finally {
       server.close();
