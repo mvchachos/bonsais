@@ -35,6 +35,31 @@ the schedule is locked to preserve history. Open My account from the user icon
 to set your display name, time zone and daily email preferences (UTC and off
 by default). Changing your password signs you out of all sessions.
 
+## Collection backups
+
+Open **Collection → Collection backup** to download a private `.bonsais` file.
+It includes the entire collection regardless of search filters: tree details,
+journal entries, original stored images, covers and links, reminders, schedules
+and completion history. It excludes account settings and credentials. The file
+is signed, not encrypted; keep it somewhere safe. Restoration requires the
+same account ID and `AUTH_SECRET`. Back up that secret separately before a
+server migration; rotating it invalidates existing backups.
+
+Restore with **Keep current data** to add missing records, or **Overwrite**
+to replace matching IDs. Neither mode removes records created since export.
+Conflicting schedules that would invalidate completed tasks stop the restore.
+Keep the page open until it finishes. Photos transfer separately; failed
+restores leave the collection unchanged and staged blobs expire after an hour
+for cleanup by the existing cron job.
+
+The same dialog accepts portable initial collections. These are **add-only**,
+even in overwrite mode. The file contains concatenated photo bytes, then
+`INITIAL1` and a UTF-8 JSON array, then the index length (including `INITIAL1`)
+as a four-byte unsigned big-endian integer. Each tree has a stable UUID `key`,
+`species`, nullable `alias` and `photos` in file order. Each photo has a UTC
+`date` (`YYYY-MM-DDTHH:mm:ssZ`), `size` in bytes, MIME `type` and lowercase
+SHA-256 hex `digest`. IDs are derived separately for each importing account.
+
 ## Local development
 
 Requirements: Node.js 22.12 or newer and a PostgreSQL database. Use a disposable

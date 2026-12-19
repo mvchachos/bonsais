@@ -1,8 +1,8 @@
-import { put } from "@vercel/blob";
+import { stagePhoto } from "@/lib/store-photo";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { dateOnly, journalData } from "@/lib/form-data";
-import { imageExtension, maxPhotoBytes, uuid } from "@/lib/photo";
+import { maxPhotoBytes, uuid } from "@/lib/photo";
 import { allowAttempt } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
@@ -34,13 +34,9 @@ export async function POST(request: Request) {
   if (!tree) return new Response(null, { status: 404 });
 
   const bytes = Buffer.from(await file.arrayBuffer());
-  const extension = imageExtension(bytes, file.type);
-  if (!extension) return new Response(null, { status: 415 });
+  const pathname = await stagePhoto(bonsaiId, bytes, file.type);
+  if (!pathname) return new Response(null, { status: 415 });
 
-  const pathname = `photos/${bonsaiId}/${crypto.randomUUID()}.${extension}`;
-  // Reserve cleanup before writing so even a terminated upload can be reconciled.
-  await db.blobCleanup.create({ data: { pathname, dueAt: new Date(Date.now() + 3600_000) } });
-  await put(pathname, bytes, { access: "private", contentType: file.type, addRandomSuffix: false });
   const newEntry = entry && { ...entry, bonsaiId, id: crypto.randomUUID() };
   const linkedId = newEntry?.id ?? entryId;
   await db.$transaction([

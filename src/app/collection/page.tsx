@@ -9,6 +9,8 @@ import { Modal, ModalButton } from "@/components/modal";
 import Link from "next/link";
 import { kinds, origins } from "@/lib/form-data";
 import { agendaMessages } from "@/lib/agenda-messages";
+import { backupMessages } from "@/lib/backup-messages";
+import { CollectionBackup } from "@/components/collection-backup";
 
 export default async function Collection({ searchParams }: { searchParams: Promise<{ error?: string; q?: string | string[] }> }) {
   const userId = await requireUserId();
@@ -45,7 +47,10 @@ export default async function Collection({ searchParams }: { searchParams: Promi
     <div className="container">
       <div className="page-heading collection-hero">
         <div><span className="eyebrow">{t.brand} / {t.history}</span><h1>{t.collection}</h1><p>{t.collectionIntro}</p></div>
-        <ModalButton className="primary" target="add-tree"><ActionIcon name="add" />{t.add}</ModalButton>
+        <div className="tree-actions">
+          <CollectionBackup labels={backupMessages[locale]} close={t.close} />
+          <ModalButton className="primary" target="add-tree"><ActionIcon name="add" />{t.add}</ModalButton>
+        </div>
       </div>
       {params.error && <p className="notice error" role="alert">{t.invalid}</p>}
       <div className={query ? "search-results" : undefined}>
