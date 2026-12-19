@@ -7,6 +7,7 @@ import { getDb } from "@/lib/db";
 import { dateOnly, journalData, origins } from "@/lib/form-data";
 import { notFound } from "next/navigation";
 import { uuid } from "@/lib/photo";
+import { cleanupPhotos } from "@/lib/photo-cleanup";
 
 export async function changePhoto(bonsaiId: string, id: string, action: "cover" | "delete") {
   const userId = await requireUserId();
@@ -85,8 +86,16 @@ export async function updateBonsai(id: string, form: FormData) {
 
 export async function deleteBonsai(id: string) {
   const userId = await requireUserId();
+  if (!uuid.test(id)) notFound();
+
   const result = await getDb().bonsai.deleteMany({ where: { id, userId } });
   if (!result.count) notFound();
+
+  try {
+    await cleanupPhotos(id);
+  } catch (error) {
+    console.error("Tree photo cleanup failed; queued for retry", error);
+  }
 
   revalidatePath("/collection");
   redirect("/collection");

@@ -1,4 +1,4 @@
-import { del } from "@vercel/blob";
+import { cleanupPhotos } from "@/lib/photo-cleanup";
 import { Resend } from "resend";
 import { emailConfig } from "@/lib/email";
 import { getDb } from "@/lib/db";
@@ -7,18 +7,6 @@ import { agendaMessages } from "@/lib/agenda-messages";
 import { locales } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
-
-async function cleanup() {
-  const db = getDb();
-  const expired = await db.blobCleanup.findMany({
-    where: { dueAt: { lte: new Date() } }, orderBy: { dueAt: "asc" }, take: 500,
-  });
-  if (!expired.length) return;
-
-  const paths = expired.map(row => row.pathname);
-  await del(paths);
-  await db.blobCleanup.deleteMany({ where: { pathname: { in: paths } } });
-}
 
 async function digest(userId: string) {
   const db = getDb();
@@ -84,7 +72,7 @@ export async function GET(request: Request) {
 
   let failures = 0;
   try {
-    await cleanup();
+    await cleanupPhotos();
   } catch {
     console.error("Private photo cleanup failed; queued for retry");
     failures++;

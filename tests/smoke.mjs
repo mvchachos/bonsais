@@ -38,7 +38,7 @@ class Client {
       html = await page.text();
     }
     const forms = html.match(/<form\b[\s\S]*?<\/form>/g) ?? [];
-    const form = forms.find((item) => item.includes(`name="${field}"`));
+    const form = forms.find(item => field instanceof RegExp ? field.test(item) : item.includes(`name="${field}"`));
     assert.ok(form, `Form with ${field} was not found`);
     const data = new FormData();
     const actionInputs = (form.match(/<input\b[^>]*>/g) ?? []).filter((input) => /name="\$ACTION_/.test(input));
@@ -256,6 +256,16 @@ try {
       assert.equal(emails[2].from, sender);
       assert.ok(emails[2].text.includes(`${base}/reset-password?token=`));
       assert.equal((await first.submit("/profile", "timezone", { timezone: "UTC" })).status, 303);
+
+      const photos = await database.query('SELECT pathname FROM "Photo" WHERE "bonsaiId" = $1', [bonsaiId]);
+      const paths = photos.rows.map(row => row.pathname);
+      const before = deleted.length;
+      const treeForm = /class="[^"]*confirm-delete/;
+      assert.equal((await second.submit(detailPath, treeForm, {}, timeline)).status, 404);
+      assert.equal(deleted.length, before);
+      assert.equal((await first.submit(detailPath, treeForm, {}, timeline)).status, 303);
+      assert.deepEqual(deleted.slice(before).sort(), paths.sort());
+      assert.equal((await database.query('SELECT 1 FROM "BlobCleanup" WHERE pathname = ANY($1)', [paths])).rowCount, 0);
     } finally {
       server.close();
     }

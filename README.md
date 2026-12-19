@@ -92,7 +92,9 @@ matching points and verify photo paths before enabling cleanup.
 Vercel invokes `/api/cron/daily` around 07:00 UTC. It retries queued Blob
 deletions (up to 500/run) and sends nonempty summaries for overdue work, today
 and the next seven days (first 100 pending dates per reminder). Deleted photos
-become inaccessible immediately. Failed uploads become eligible for cleanup after
+become inaccessible immediately. After a tree deletion commits, the app attempts
+to delete that tree's files from Blob immediately. Failed batches stay queued
+for the daily retry. Failed uploads become eligible for cleanup after
 one hour. Monitor cron errors and provider quotas. A failed run can be replayed
 with an authenticated GET (`Authorization: Bearer` with the cron secret);
 stale claims are reclaimable after 15 minutes. Daily delivery keys are per user
