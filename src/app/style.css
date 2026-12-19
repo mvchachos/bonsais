@@ -94,8 +94,8 @@ body:not(:has(.main-nav)) .splash { min-height: 100svh; align-content: center; }
   .petal:last-child { fill: var(--blue); animation-delay: 1.65s; }
 }
 @keyframes daylight {
-  0%, 100% { background-color: #a6cdff; }
-  12%, 80% { background-color: #ffcb77; }
+  0%, 100% { background-color: #f5f554; }
+  12%, 80% { background-color: #ffe52e; }
   28%, 63% { background-color: var(--yellow); }
 }
 @keyframes cast-shadow {
