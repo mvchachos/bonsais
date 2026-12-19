@@ -36,7 +36,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" /></svg>
               {t.collection}
             </Link>
-            <SearchLink label={t.search} hint={t.searchCollection} close={t.close} />
+            <SearchLink label={t.search} mobile />
             <Link href="/agenda">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 2v6m10-6v6M3 11h18" /></svg>
               {agendaMessages[locale].agenda}
@@ -44,6 +44,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           </nav>}
           <LanguageTrigger locale={locale} label={t.language} />
           {signedIn && <>
+            <SearchLink label={t.search} />
             <Link className="account-link" href="/profile" aria-label={t.profile} title={t.profile}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="7" r="4" /><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" />
@@ -59,6 +60,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </form>
           </>}
         </header>
+        {signedIn && <Modal id="quick-search" title={t.search} close={t.close}>
+          <form action="/collection" className="form-grid" role="search">
+            <label>{t.searchCollection}<input name="q" type="search" maxLength={200} /></label>
+            <button type="submit" className="primary">{t.search}</button>
+          </form>
+        </Modal>}
         <Modal key={locale} id="languages" title={t.language} close={t.close}>
           <form action={changeLocale} className="language-form">
             {locales.map(item => (

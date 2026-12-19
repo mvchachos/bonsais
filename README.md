@@ -11,6 +11,7 @@ Arabic uses a right-to-left layout.
 
 Search covers your trees, tree notes, journal notes and work types, and agenda
 titles and notes. Results link directly to matching timeline entries and tasks.
+On desktop, the magnifying glass beside the language selector opens quick search.
 On mobile, the bottom bar opens the collection, search and agenda.
 The sign-in scene loops through day and night. Enable reduced motion on
 your device for a static illustration.

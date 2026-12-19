@@ -19,7 +19,7 @@ button, select { cursor: pointer; }
 .brand svg { width: 40px; }
 .main-nav { display: flex; gap: .5rem; margin-inline-end: 1rem; }
 .topbar { box-shadow: 0 4px 12px #12233514; }
-.main-nav a svg { display: none; }
+.main-nav a svg, .main-nav .mobile-search { display: none; }
 .main-nav a, .logout, .account-link { min-height: 44px; padding-inline: .8rem; border-radius: var(--radius); }
 .main-nav a:hover, .logout:hover { text-decoration: underline; text-underline-offset: .3em; }
 .account-link, .logout { justify-content: center; min-width: 44px; padding-inline: .6rem; }
@@ -437,6 +437,8 @@ html:has(dialog:modal) { overflow: hidden; }
 @media (max-width: 750px) {
   input[type="search"] { font-size: 1rem; }
   .topbar { padding: .7rem 1rem; gap: .35rem; }
+  .desktop-search { display: none; }
+  .main-nav .mobile-search { display: inline-flex; }
   .brand { font-size: 1.2rem; }
   .brand svg { width: 32px; }
   body:has(.main-nav) { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
