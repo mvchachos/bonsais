@@ -224,6 +224,7 @@ button:has(> .action-icon) { display: inline-flex; align-items: center; justify-
   padding-bottom: 3rem;
 }
 .tree-detail > :is(.collection-layout, .notice, .tree-notes) { margin-inline: var(--gutter); }
+.tree-detail > .collection-layout { margin-top: 1rem; }
 .tree-hero {
   position: relative;
   isolation: isolate;
@@ -256,16 +257,17 @@ button:has(> .action-icon) { display: inline-flex; align-items: center; justify-
 .tree-hero .tree-illustration { width: 48%; background: url(/bonsai.svg) center / contain no-repeat; }
 .tree-portrait:focus-visible { outline-offset: -5px; outline-color: var(--ink); }
 .tree-portrait img {
-  --fade: to right;
+  --edge: right;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  mask-image: linear-gradient(var(--fade), transparent, #0002 21%, #000 56%),
-    linear-gradient(to top, transparent, #000 20%);
+  mask-image: linear-gradient(to var(--edge), transparent, #0002 21%, #000 56%, #000 95%, #000b),
+    linear-gradient(to top, transparent, #000 20%),
+    radial-gradient(ellipse 24% 30% at var(--edge) bottom, #0005, #000);
   mask-composite: intersect;
 }
-[dir="rtl"] .tree-portrait img { --fade: to left; }
+[dir="rtl"] .tree-portrait img { --edge: left; }
 .tree-portrait span {
   position: absolute;
   bottom: 18%;
