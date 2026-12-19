@@ -123,9 +123,12 @@ article:target, #search:target { outline: 3px solid #07537b; outline-offset: 3px
 .event summary { color: #07537b; font-size: .875rem; font-weight: 500; padding-block: .5rem; }
 .editor { width: min(30rem, 92vw); max-height: 90dvh; border: 0; color: var(--ink); overscroll-behavior: contain; }
 .editor::backdrop { background: #12233580; }
+.quick-search { display: none; margin-block-start: 10dvh; }
+.quick-search:popover-open { display: grid; }
 .editor h2 { margin-top: 0; padding-inline-end: 2rem; }
 .dismiss { position: absolute; inset-inline-end: .75rem; top: .75rem; width: 44px; height: 44px; border: 0; background: transparent; color: inherit; font-size: 1.6rem; }
 @media (max-width: 750px) {
+  input[type="search"] { font-size: 1rem; }
   .topbar { padding: .7rem 1rem; gap: .35rem; }
   .brand { font-size: 1.2rem; }
   .brand svg { width: 32px; }

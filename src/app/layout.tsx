@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { logout } from "@/actions/auth";
+import { SearchLink } from "@/components/search-link";
 import { agendaMessages } from "@/lib/agenda-messages";
 import { getMessages, locales, localeNames, type Locale } from "@/lib/i18n";
 import { changeLocale } from "@/actions/locale";
@@ -36,10 +37,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" /></svg>
               {t.collection}
             </Link>
-            <a href="/collection#search">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /></svg>
-              {t.search}
-            </a>
+            <SearchLink label={t.search} hint={t.searchCollection} />
             <Link href="/agenda">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 2v6m10-6v6M3 11h18" /></svg>
               {agendaMessages[locale].agenda}
