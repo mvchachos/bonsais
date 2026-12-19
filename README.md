@@ -31,6 +31,9 @@ database for tests. Configure environment variables in a local `.env` file using
 `.env.example` as a reference. Never commit credentials.
 
 - `DATABASE_URL`: PostgreSQL connection string.
+- `DATABASE_URL_UNPOOLED`: optional direct Neon connection to the same database
+  for Prisma on Vercel Production, so migration locks stay on one connection.
+  The app continues to use `DATABASE_URL`.
 - `AUTH_SECRET`: a randomly generated secret, for example generated with
   `openssl rand -base64 32`.
 - `AUTH_URL`: application origin, e.g. `http://localhost:3000`.
