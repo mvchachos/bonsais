@@ -141,7 +141,6 @@ input, textarea, .form-grid select { width: 100%; padding: .75rem; border: 1px s
 .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .comparison figure { margin: 0; }
 .comparison img { width: 100%; height: min(50vw, 480px); object-fit: contain; background: var(--paper); }
-.gallery .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: end; }
 .form-grid label, .form-grid input, .form-grid select, .collection-layout > * { min-width: 0; }
 .overdue { color: #861b1b; }
 #search, article[id], #photos { scroll-margin-block: 1.5rem; }

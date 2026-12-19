@@ -6,7 +6,7 @@ import { requireUserId } from "@/lib/account";
 import { getDb } from "@/lib/db";
 import { kinds, origins } from "@/lib/form-data";
 import { getMessages } from "@/lib/i18n";
-import { Gallery } from "@/components/gallery";
+import { Gallery, PhotoForm } from "@/components/gallery";
 import { agendaMessages } from "@/lib/agenda-messages";
 import { calendarDate, pendingDates, isRecurrence, plusDays } from "@/lib/agenda";
 
@@ -36,6 +36,11 @@ export default async function BonsaiDetail({ params, searchParams }: {
   const day = calendarDate(bonsai.user.timezone);
   const today = day.toISOString().slice(0, 10);
   const entryPhotos = Map.groupBy(bonsai.photos, photo => photo.entryId);
+  const timeline = [
+    ...bonsai.entries.map(entry => ({ date: entry.performedOn, entry, photos: entryPhotos.get(entry.id) ?? [] })),
+    ...(entryPhotos.get(null) ?? []).map(photo => ({ date: photo.takenOn, entry: null, photos: [photo] })),
+  ].sort((a, b) => b.date.getTime() - a.date.getTime()
+    || (b.entry ?? b.photos[0]).createdAt.getTime() - (a.entry ?? a.photos[0]).createdAt.getTime());
   const upcoming = bonsai.reminders.flatMap((task) => {
     if (!isRecurrence(task.recurrence)) throw new Error("Invalid recurrence");
     const { dates } = pendingDates(task.startOn, task.recurrence, task.completions.map(c => c.dueOn), plusDays(day, 7), 1);
@@ -43,13 +48,12 @@ export default async function BonsaiDetail({ params, searchParams }: {
     return dates.map(date => ({ date, task }));
   }).sort((a, b) => a.date.getTime() - b.date.getTime());
 
-  const entryForm = (entry?: typeof bonsai.entries[number]) => (
-    <form action={saveEntry.bind(null, id, entry?.id ?? null)} className="form-grid entry-form">
+  const entryFields = (entry?: typeof bonsai.entries[number]) => (
+    <>
       <label>{t.kind}<select name="kind" defaultValue={entry?.kind}>{kinds.map(kind => <option key={kind} value={kind}>{t[kind]}</option>)}</select></label>
       <label>{t.performed}<input name="performed" type="date" defaultValue={entry?.performedOn.toISOString().slice(0, 10) ?? today} required /></label>
       <label>{t.notes}<textarea name="notes" defaultValue={entry?.notes ?? ""} maxLength={5000} rows={3} /></label>
-      <button className="primary">{t.save}</button>
-    </form>
+    </>
   );
 
   return (
@@ -59,6 +63,7 @@ export default async function BonsaiDetail({ params, searchParams }: {
         <div><h1>{bonsai.alias || bonsai.species}</h1>{bonsai.alias && <p><i>{bonsai.species}</i></p>}</div>
         <div className="tree-actions">
           <button className="primary" popoverTarget="new-entry">+ {t.newEntry}</button>
+          <button className="secondary" popoverTarget="add-photo">{t.addPhoto}</button>
           <button className="secondary" popoverTarget="edit-tree">{t.edit}</button>
           <a href="#photos">{t.photos}</a>
         </div>
@@ -67,20 +72,23 @@ export default async function BonsaiDetail({ params, searchParams }: {
       <div className="collection-layout">
         <section className="panel">
             <h2>{t.history}</h2>
-            {bonsai.entries.length === 0 && <p>{t.noEntries}</p>}
-            {bonsai.entries.map((entry) => (
-              <article className="event" id={`entry-${entry.id}`} key={entry.id}>
-                <time dateTime={entry.performedOn.toISOString().slice(0, 10)}>{formatDate(entry.performedOn)}</time>
-                <h3>{t[kinds.find((kind) => kind === entry.kind) ?? "other"]}</h3>
-                {entry.notes && <p>{entry.notes}</p>}
-                {entryPhotos.get(entry.id)?.map(photo => (
+            {timeline.length === 0 && <p>{t.noEntries}</p>}
+            {timeline.map(({ entry, date, photos }) => (
+              <article className="event" id={entry ? `entry-${entry.id}` : `photo-${photos[0].id}`} key={entry?.id ?? photos[0].id}>
+                <time dateTime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time>
+                <h3>{entry ? t[kinds.find((kind) => kind === entry.kind) ?? "other"] : t.photos}</h3>
+                {entry?.notes && <p>{entry.notes}</p>}
+                {photos.map(photo => (
                   <a key={photo.id} href={`/api/photos/${photo.id}`}><img width="120" loading="lazy" src={`/api/photos/${photo.id}`} alt={formatDate(photo.takenOn)} /></a>
                 ))}
-                <details>
+                {entry && <details>
                   <summary>{t.editEntry}</summary>
-                  {entryForm(entry)}
+                  <form action={saveEntry.bind(null, id, entry.id)} className="form-grid entry-form">
+                    {entryFields(entry)}
+                    <button className="primary">{t.save}</button>
+                  </form>
                   <form action={deleteEntry.bind(null, id, entry.id)}><DeleteButton label={t.delete} confirmMessage={t.confirmDelete} /></form>
-                </details>
+                </details>}
               </article>
             ))}
         </section>
@@ -106,7 +114,7 @@ export default async function BonsaiDetail({ params, searchParams }: {
       <section className="panel editor" id="new-entry" popover="auto" role="dialog" aria-label={t.newEntry} key={`entry-${bonsai.entries.length}-${query.error}`}>
         <button className="dismiss" popoverTarget="new-entry" aria-label={t.close}>×</button>
         <h2>{t.newEntry}</h2>
-        {entryForm()}
+        <PhotoForm tree={id} t={t} action={saveEntry.bind(null, id, null)}>{entryFields()}</PhotoForm>
       </section>
       <section className="panel editor" id="edit-tree" popover="auto" role="dialog" aria-label={t.edit} key={`${bonsai.updatedAt.getTime()}-${query.error}`}>
           <button className="dismiss" popoverTarget="edit-tree" aria-label={t.close}>×</button>

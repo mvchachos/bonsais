@@ -16,7 +16,9 @@ On mobile, the bottom bar opens the collection, search and agenda.
 Upload up to eight JPEG, PNG or WebP photos (20 MB each) per selection. The
 browser resizes images over 4 MB before sending them individually. Photos can
 be dated, attached to a saved journal entry, compared in pairs and set as a
-cover. The latest photo is the default cover. Deleting an entry keeps its photos.
+cover. Add photos to any new journal entry, or use Add photo without choosing
+a journal entry to show the photo on its own date in the timeline. The latest
+photo is the default cover. Deleting an entry keeps its photos on the timeline.
 
 Agenda supports one-off, daily, weekly, monthly and yearly reminders. Each
 occurrence can create a journal entry on completion. After the first completion

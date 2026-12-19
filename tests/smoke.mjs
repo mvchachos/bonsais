@@ -190,6 +190,33 @@ try {
     try {
       const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
       upload.set("photo", new Blob([png], { type: "image/png" }), "tree.png");
+      upload.set("kind", "repotting");
+      upload.set("performed", "2025-02-30");
+      upload.set("notes", "Spring roots");
+      assert.equal((await first.request("/api/photos", options)).status, 400);
+      upload.set("performed", "2025-03-01");
+      const attached = await first.request("/api/photos", options);
+      assert.equal(attached.status, 201);
+      const { entryId } = await attached.json();
+      assert.ok(entryId);
+      upload.delete("kind");
+      upload.delete("performed");
+      upload.delete("notes");
+      upload.set("entryId", entryId);
+      assert.equal((await first.request("/api/photos", options)).status, 201);
+      const linked = await database.query(
+        `SELECT p.id FROM "Photo" p JOIN "Entry" e ON e.id = p."entryId"
+         WHERE e.id = $1 AND e.notes = 'Spring roots' AND e.kind = 'repotting' AND e."performedOn" = '2025-03-01'`,
+        [entryId],
+      );
+      assert.equal(linked.rowCount, 2);
+      upload.delete("entryId");
+      const standalone = await first.request("/api/photos", options);
+      assert.equal(standalone.status, 201);
+      assert.equal((await standalone.json()).entryId, null);
+      const timeline = await (await first.request(detailPath)).text();
+      assert.match(timeline, new RegExp(`id="entry-${entryId}"`));
+      assert.match(timeline, /id="photo-[a-f0-9-]+"/);
       upload.set("entryId", work.rows[0].id);
       assert.equal((await first.request("/api/photos", options)).status, 201);
       const stored = await database.query('SELECT id, pathname FROM "Photo" WHERE "entryId" = $1', [work.rows[0].id]);

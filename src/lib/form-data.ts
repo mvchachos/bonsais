@@ -7,3 +7,12 @@ export function dateOnly(value: string): Date | null {
 
 export const kinds = ["note", "pruning", "repotting", "fertilizing", "treatment", "other"] as const;
 export const origins = ["bought", "collected", "cutting", "airLayer", "other"] as const;
+
+export function journalData(form: FormData) {
+  const kind = String(form.get("kind") ?? "");
+  const notes = String(form.get("notes") ?? "").trim();
+  const performedOn = dateOnly(String(form.get("performed") ?? ""));
+  if (!kinds.some(value => value === kind) || notes.length > 5000 || !performedOn) return null;
+
+  return { kind, notes: notes || null, performedOn };
+}

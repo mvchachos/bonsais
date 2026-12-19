@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { changePhoto } from "@/actions/bonsai";
 import { DeleteButton } from "@/components/delete-button";
@@ -27,58 +27,94 @@ async function prepare(file: File): Promise<Blob> {
 }
 
 type Item = { id: string; label: string };
+type Messages = Awaited<ReturnType<typeof getMessages>>["t"];
 
-export function Gallery({ tree, today, entries, photos, t }: {
-  tree: string; today: string; entries: Item[]; photos: (Item & { cover: boolean })[];
-  t: Awaited<ReturnType<typeof getMessages>>["t"];
+export function PhotoForm({ tree, t, action, children }: {
+  tree: string; t: Messages; action?: (data: FormData) => Promise<void>; children: ReactNode;
 }) {
   const router = useRouter();
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
-  const [ids, setIds] = useState<string[]>([]);
-  const selected = photos.filter((photo) => ids.includes(photo.id));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const files = data.getAll("photo").filter((item): item is File => item instanceof File);
+    const files = data.getAll("photo").filter((item): item is File => item instanceof File && !!item.name);
+    if (action && !files.length) return;
+
+    event.preventDefault();
+    if (progress) return;
     if (!files.length || files.length > 8 || files.some((file) => !photoTypes.includes(file.type) || !file.size || file.size > 20_000_000)) {
       setError(t.limits);
 
       return;
     }
     setError("");
+    let uploaded = 0;
     try {
       for (const [index, file] of files.entries()) {
         setProgress(`${index + 1} / ${files.length}`);
         data.set("photo", await prepare(file), "photo");
         const result = await fetch("/api/photos", { method: "POST", headers: { "x-photo-upload": "1" }, body: data });
         if (result.status !== 201) throw new Error(`Upload failed: ${result.status}`);
+        uploaded++;
+        if (data.has("kind")) {
+          const { entryId } = await result.json();
+          if (!entryId) throw new Error("Missing journal entry ID");
+          data.set("entryId", entryId);
+          data.set("takenOn", String(data.get("performed")));
+          data.delete("kind");
+          data.delete("notes");
+          data.delete("performed");
+        }
       }
-      form.reset();
     } catch (cause) {
       console.error("Photo upload failed", cause);
-      setError(t.uploadError);
+      if (uploaded) window.alert(t.uploadError);
+      else setError(t.uploadError);
     } finally {
       setProgress("");
-      router.refresh();
+      if (uploaded) {
+        form.reset();
+        form.closest<HTMLElement>(":popover-open")?.hidePopover();
+        router.refresh();
+      }
     }
   }
 
   return (
+    <form action={action} className="form-grid" onSubmit={submit}>
+      <input type="hidden" name="bonsaiId" value={tree} />
+      {children}
+      <label>{t.photos}<input type="file" name="photo" accept={photoTypes.join(",")} multiple required={!action} />
+        <small>{t.limits}</small>
+      </label>
+      <button className="primary" disabled={!!progress}>{action ? t.save : t.upload} {progress}</button>
+      {error && <p role="alert" className="notice error">{error}</p>}
+    </form>
+  );
+}
+
+export function Gallery({ tree, today, entries, photos, t }: {
+  tree: string; today: string; entries: Item[]; photos: (Item & { cover: boolean })[]; t: Messages;
+}) {
+  const [ids, setIds] = useState<string[]>([]);
+  const selected = photos.filter((photo) => ids.includes(photo.id));
+
+  return (
     <section className="panel gallery">
       <h2>{t.photos}</h2>
-      <form className="form-grid" onSubmit={submit}>
-        <input type="hidden" name="bonsaiId" value={tree} />
-        <label>{t.limits}<input type="file" name="photo" accept={photoTypes.join(",")} multiple required /></label>
-        <label>{t.performed}<input type="date" name="takenOn" defaultValue={today} required /></label>
-        <label>{t.history}<select name="entryId"><option value="">{t.unknown}</option>
-          {entries.map(({ id, label }) => <option value={id} key={id}>{label}</option>)}
-        </select></label>
-        <button className="primary" disabled={!!progress}>{t.upload} {progress}</button>
-      </form>
-      {error && <p role="alert" className="notice error">{error}</p>}
+      <button className="secondary" popoverTarget="add-photo">{t.addPhoto}</button>
+      <section className="panel editor" id="add-photo" popover="auto" role="dialog" aria-label={t.addPhoto}>
+        <button className="dismiss" popoverTarget="add-photo" aria-label={t.close}>×</button>
+        <h2>{t.addPhoto}</h2>
+        <PhotoForm tree={tree} t={t}>
+          <label>{t.performed}<input type="date" name="takenOn" defaultValue={today} required /></label>
+          {entries.length > 0 && <label>{t.history}<select name="entryId"><option value="">{t.unknown}</option>
+            {entries.map(({ id, label }) => <option value={id} key={id}>{label}</option>)}
+          </select></label>}
+        </PhotoForm>
+      </section>
       {photos.length > 1 && <h3>{t.compare}</h3>}
       {selected.length === 2 && <div className="comparison">{selected.map(({ id, label }) => (
         <figure key={id}><img src={`/api/photos/${id}`} alt={label} /><figcaption>{label}</figcaption></figure>

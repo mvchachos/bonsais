@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUserId } from "@/lib/account";
 import { getDb } from "@/lib/db";
-import { dateOnly, kinds, origins } from "@/lib/form-data";
+import { dateOnly, journalData, origins } from "@/lib/form-data";
 import { notFound } from "next/navigation";
 import { uuid } from "@/lib/photo";
 
@@ -94,22 +94,20 @@ export async function deleteBonsai(id: string) {
 
 export async function saveEntry(bonsaiId: string, entryId: string | null, form: FormData) {
   const userId = await requireUserId();
-  const kind = String(form.get("kind") ?? "");
-  const notes = String(form.get("notes") ?? "").trim();
-  const performed = dateOnly(String(form.get("performed") ?? ""));
-  if (!kinds.some((value) => value === kind) || notes.length > 5000 || !performed) {
+  const data = journalData(form);
+  if (!data) {
     redirect(`/collection/${bonsaiId}?error=invalid`);
   }
   if (entryId) {
     const result = await getDb().entry.updateMany({
       where: { id: entryId, bonsaiId, bonsai: { userId } },
-      data: { kind, notes: notes || null, performedOn: performed },
+      data,
     });
     if (!result.count) notFound();
   } else {
     const bonsai = await getDb().bonsai.findFirst({ where: { id: bonsaiId, userId }, select: { id: true } });
     if (!bonsai) notFound();
-    await getDb().entry.create({ data: { bonsaiId, kind, notes: notes || null, performedOn: performed } });
+    await getDb().entry.create({ data: { bonsaiId, ...data } });
   }
   revalidatePath(`/collection/${bonsaiId}`);
   redirect(`/collection/${bonsaiId}`);
