@@ -91,6 +91,7 @@ const detailPath = collection.match(/href="(\/collection\/[0-9a-f-]{36})"/)?.[1]
 assert.ok(detailPath, "Created bonsai detail link was not found");
 assert.equal((await second.request(detailPath)).status, 404);
 const ownerDetail = await (await first.request(detailPath)).text();
+assert.doesNotMatch(ownerDetail, /class="panel tree-agenda"|href="#(?:journal|photos)"|aria-controls="photos"/);
 const forbiddenUpdate = await second.submit(detailPath, "species", {
   species: "Unauthorized", alias: "", origin: "", acquired: "", price: "", notes: "",
 }, ownerDetail);
@@ -127,7 +128,10 @@ try {
   assert.equal((await second.request(`/api/photos/${photoId}`)).status, 404);
   assert.equal((await first.request("/api/photos/not-a-uuid")).status, 404);
   assert.match(await (await first.request("/collection")).text(), new RegExp(photoId));
-  assert.match(await (await first.request(detailPath)).text(), new RegExp(`class="tree-portrait" href="/api/photos/${photoId}"`));
+  const photoDetail = await (await first.request(detailPath)).text();
+  assert.match(photoDetail, new RegExp(`class="tree-portrait" href="/api/photos/${photoId}"`));
+  assert.match(photoDetail, /aria-controls="photos"/);
+  assert.match(photoDetail, /<dialog id="photos"/);
   const upload = new FormData();
   upload.set("bonsaiId", bonsaiId);
   upload.set("takenOn", "2025-02-28");
@@ -142,6 +146,7 @@ try {
   const agenda = await (await first.request("/agenda")).text();
   assert.equal((await second.submit("/agenda", "bonsaiId", reminder, agenda)).status, 404);
   assert.equal((await first.submit("/agenda", "bonsaiId", reminder, agenda)).status, 303);
+  assert.match(await (await first.request(detailPath)).text(), /<aside[^>]*>.*Trim branches.*<\/aside>/s);
   const pending = await (await first.request("/agenda")).text();
   assert.match(pending, /Trim branches/);
   for (const term of ["branches", "notes"]) {

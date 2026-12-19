@@ -4,11 +4,10 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { changePhoto } from "@/actions/bonsai";
 import { DeleteButton } from "@/components/delete-button";
-import { ActionIcon } from "./action-icon";
 import { maxPhotoBytes, photoTypes } from "@/lib/photo";
 import type { getMessages, Locale } from "@/lib/i18n";
 import { DateField } from "./date-field";
-import { Modal, ModalButton } from "./modal";
+import { Modal } from "./modal";
 
 async function prepare(file: File): Promise<Blob> {
   if (file.size <= maxPhotoBytes) return file;
@@ -105,11 +104,7 @@ export function Gallery({ tree, today, entries, photos, t, locale }: {
   const selected = photos.filter((photo) => ids.includes(photo.id));
 
   return (
-    <section className="panel gallery">
-      <div className="record-heading">
-        <h2>{t.photos}</h2>
-        <ModalButton className="secondary" target="add-photo"><ActionIcon name="camera" />{t.addPhoto}</ModalButton>
-      </div>
+    <>
       <Modal id="add-photo" title={t.addPhoto} close={t.close}>
         <PhotoForm tree={tree} t={t}>
           <DateField label={t.performed} name="takenOn" defaultValue={today} required locale={locale} close={t.close} />
@@ -118,23 +113,25 @@ export function Gallery({ tree, today, entries, photos, t, locale }: {
           </select></label>}
         </PhotoForm>
       </Modal>
-      {photos.length > 1 && <h3>{t.compare}</h3>}
-      {selected.length === 2 && <div className="comparison">{selected.map(({ id, label }) => (
-        <figure key={id}><img src={`/api/photos/${id}`} alt={label} /><figcaption>{label}</figcaption></figure>
-      ))}</div>}
-      <div className="card-grid section-gap">{photos.map(({ id, label, cover }) => (
-        <div className="photo" key={id}>
-          <a href={`/api/photos/${id}`}><img className="cover" loading="lazy" src={`/api/photos/${id}`} alt={label} /></a>
-          <label><input type="checkbox" checked={ids.includes(id)} disabled={selected.length === 2 && !ids.includes(id)}
-            onChange={(e) => setIds(e.target.checked ? [...ids, id] : ids.filter((key) => key !== id))} /> {label}</label>
-          <div className="record-actions">
-            {!cover && <form action={changePhoto.bind(null, tree, id, "cover")}><button className="secondary">{t.cover}</button></form>}
-            <form action={changePhoto.bind(null, tree, id, "delete")}>
-              <DeleteButton label={t.delete} subject={`${t.photos} · ${label}`} close={t.close} confirmMessage={t.confirmDelete} />
-            </form>
+      <Modal id="photos" title={t.photos} close={t.close}>
+        {photos.length > 1 && <h3>{t.compare}</h3>}
+        {selected.length === 2 && <div className="comparison">{selected.map(({ id, label }) => (
+          <figure key={id}><img src={`/api/photos/${id}`} alt={label} /><figcaption>{label}</figcaption></figure>
+        ))}</div>}
+        <div className="card-grid">{photos.map(({ id, label, cover }) => (
+          <div className="photo" key={id}>
+            <a href={`/api/photos/${id}`}><img className="cover" loading="lazy" src={`/api/photos/${id}`} alt={label} /></a>
+            <label><input type="checkbox" checked={ids.includes(id)} disabled={selected.length === 2 && !ids.includes(id)}
+              onChange={(e) => setIds(e.target.checked ? [...ids, id] : ids.filter((key) => key !== id))} /> {label}</label>
+            <div className="record-actions">
+              {!cover && <form action={changePhoto.bind(null, tree, id, "cover")}><button className="secondary">{t.cover}</button></form>}
+              <form action={changePhoto.bind(null, tree, id, "delete")}>
+                <DeleteButton label={t.delete} subject={`${t.photos} · ${label}`} close={t.close} confirmMessage={t.confirmDelete} />
+              </form>
+            </div>
           </div>
-        </div>
-      ))}</div>
-    </section>
+        ))}</div>
+      </Modal>
+    </>
   );
 }
