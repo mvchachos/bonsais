@@ -2,8 +2,10 @@ import { changePassword, savePreferences } from "@/actions/profile";
 import { logout } from "@/actions/auth";
 import { Modal, ModalButton } from "@/components/modal";
 import { ActionIcon } from "@/components/action-icon";
+import { CollectionBackup } from "@/components/collection-backup";
 import { requireUserId } from "@/lib/account";
 import { agendaMessages } from "@/lib/agenda-messages";
+import { backupMessages } from "@/lib/backup-messages";
 import { getDb } from "@/lib/db";
 import { getMessages } from "@/lib/i18n";
 
@@ -31,6 +33,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
         <p>{labels.timezone} · <bdi>{user.timezone}</bdi></p>
         <label className="check"><input type="checkbox" checked={user.emailReminders} disabled /> {labels.enabled}</label>
         <div className="tree-actions section-gap">
+          <CollectionBackup labels={backupMessages[locale]} close={t.close} />
           <ModalButton className="secondary" target="change-password">{t.changePassword}</ModalButton>
           <form action={logout}><button className="secondary">{t.signout}</button></form>
         </div>

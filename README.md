@@ -37,7 +37,7 @@ by default). Changing your password signs you out of all sessions.
 
 ## Collection backups
 
-Open **Collection → Collection backup** to download a private `.bonsais` file.
+Open **My account → Collection backup** to download a private `.bonsais` file.
 It includes the entire collection regardless of search filters: tree details,
 journal entries, original stored images, covers and links, reminders, schedules
 and completion history. It excludes account settings and credentials. The file
