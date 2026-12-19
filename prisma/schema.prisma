@@ -21,6 +21,30 @@ model User {
   createdAt       DateTime @default(now())
   bonsais         Bonsai[]
   reminders       Reminder[]
+  restore         CollectionRestore?
+}
+
+model CollectionRestore {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  manifest    Bytes
+  overwrite   Boolean
+  total       Int
+  received    Int      @default(0)
+  status      String   @default("uploading")
+  retryAt     DateTime @default(now())
+  expiresAt   DateTime
+  parts       RestorePart[]
+}
+
+model RestorePart {
+  restoreId String            @db.Uuid
+  photoId   String            @db.Uuid
+  pathname  String?
+  restore   CollectionRestore @relation(fields: [restoreId], references: [id], onDelete: Cascade)
+
+  @@id([restoreId, photoId])
 }
 
 model Bonsai {

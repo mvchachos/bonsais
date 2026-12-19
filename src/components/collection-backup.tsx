@@ -1,11 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { backupMessages } from "@/lib/backup-messages";
 import { Modal, ModalButton } from "./modal";
 
-type Photo = { id: string; bonsaiId: string; type: string; size: number; digest: string; ticket: string | null };
+type Job = {
+  id: string; status: "uploading" | "processing" | "done" | "failed" | "conflict";
+  received: number; total: number;
+};
+type Part = { id: string; size: number; uploaded: boolean };
 
 async function indexOffset(file: Blob) {
   const length = new DataView(await file.slice(-4).arrayBuffer()).getUint32(0);
@@ -36,37 +40,43 @@ async function download() {
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
-async function restore(file: File, mode: string, progress: (text: string) => void) {
+async function upload(file: File, mode: string, progress: (job: Job) => void) {
   const end = await indexOffset(file);
   const form = new FormData();
   form.set("index", file.slice(end, -4));
   form.set("mode", mode);
-  const photos: Photo[] = await post(form);
-  if (photos.reduce((total, photo) => total + photo.size, 0) !== end) throw new Error("Incomplete backup");
+  form.set("size", String(end));
+  const job: Job & { parts: Part[] } = await post(form);
+  progress(job);
 
-  const uploads: Record<string, unknown> = {};
   let offset = 0;
-  for (const [i, photo] of photos.entries()) {
-    progress(`${i + 1} / ${photos.length}`);
-    const image = file.slice(offset, offset + photo.size, photo.type);
-    offset += photo.size;
-    if (!photo.ticket) {
-      const hash = await crypto.subtle.digest("SHA-256", await image.arrayBuffer());
-      const digest = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
-      if (digest !== photo.digest) throw new Error("Corrupted photo");
-      continue;
-    }
+  const pending = job.parts.map(part => {
+    const start = offset;
+    offset += part.size;
 
-    const body = new FormData();
-    body.set("photo", image);
-    body.set("id", photo.id);
-    body.set("bonsaiId", photo.bonsaiId);
-    body.set("ticket", photo.ticket);
-    uploads[photo.id] = await post(body);
+    return { ...part, start };
+  }).filter(part => !part.uploaded).values();
+
+  async function send() {
+    for (const part of pending) {
+      const body = new FormData();
+      body.set("part", file.slice(part.start, part.start + part.size));
+      body.set("id", job.id);
+      body.set("photoId", part.id);
+      const result: Job = await post(body).catch(error => {
+        if (error instanceof TypeError || (error instanceof Response && error.status >= 500)) return post(body);
+        throw error;
+      });
+      if (result.received > job.received) {
+        job.received = result.received;
+        progress(result);
+      }
+    }
   }
 
-  form.set("uploads", JSON.stringify(uploads));
-  await post(form);
+  const results = await Promise.allSettled([send(), send(), send()]);
+  const failure = results.find(result => result.status === "rejected");
+  if (failure) throw failure.reason;
 }
 
 export function CollectionBackup({ labels, close }: { labels: typeof backupMessages.en; close: string }) {
@@ -74,6 +84,39 @@ export function CollectionBackup({ labels, close }: { labels: typeof backupMessa
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [initial, setInitial] = useState(false);
+  const [job, setJob] = useState<Job | null>(null);
+  const processing = job?.status === "processing";
+  const disabled = busy || processing;
+
+  useEffect(() => {
+    if (busy) return;
+
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function check() {
+      const body = new FormData();
+      body.set("status", "1");
+      try {
+        const current: Job | null = await post(body);
+        if (cancelled) return;
+        if (current?.status === "done" || current?.status === "processing") setStatus("");
+        setJob(current);
+        if (current?.status === "done" && processing) router.refresh();
+        if (current?.status === "processing") timer = setTimeout(check, 2500);
+      } catch {
+        if (!cancelled) {
+          setStatus(labels.failed);
+          timer = setTimeout(check, 10_000);
+        }
+      }
+    }
+    void check();
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [busy, processing, router, labels.failed]);
 
   async function inspect(file?: File) {
     setInitial(false);
@@ -96,9 +139,10 @@ export function CollectionBackup({ labels, close }: { labels: typeof backupMessa
         const data = new FormData(form);
         const file = data.get("file");
         if (!(file instanceof File)) throw new Error("Missing file");
-        await restore(file, initial ? "keep" : String(data.get("mode")), setStatus);
-        router.refresh();
-        setStatus(labels.done);
+        await upload(file, initial ? "keep" : String(data.get("mode")), current => {
+          setJob({ ...current });
+          setStatus("");
+        });
       } else {
         await download();
         setStatus("");
@@ -116,17 +160,24 @@ export function CollectionBackup({ labels, close }: { labels: typeof backupMessa
       <Modal id="collection-backup" title={labels.title} close={close}>
         <form className="form-grid" onSubmit={event => { event.preventDefault(); void run(event.currentTarget); }}>
           <p>{labels.info}</p>
-          <button type="button" className="secondary" disabled={busy} onClick={() => run()}>{labels.download}</button>
-          <label>{labels.restore}<input type="file" name="file" accept=".bonsais" required disabled={busy}
+          <button type="button" className="secondary" disabled={disabled} onClick={() => run()}>{labels.download}</button>
+          <label>{labels.restore}<input type="file" name="file" accept=".bonsais" required disabled={disabled}
             onChange={event => void inspect(event.target.files?.[0])} /></label>
           {initial ? <p>{labels.keep}</p> : <label>{labels.conflicts}
-            <select name="mode" disabled={busy}>
+            <select name="mode" disabled={disabled}>
               <option value="keep">{labels.keep}</option>
               <option value="overwrite">{labels.overwrite}</option>
             </select>
           </label>}
-          <button type="submit" className="primary" disabled={busy}>{labels.restore}</button>
-          <span role="status">{status}</span>
+          <button type="submit" className="primary" disabled={disabled}>{labels.restore}</button>
+          <div role="status">
+            {status && <p>{status}</p>}
+            {job?.status === "uploading" && <p>{busy ? labels.uploading : labels.resume} {job.received} / {job.total}</p>}
+            {processing && <p>{labels.processing}</p>}
+            {!busy && !status && job?.status === "done" && <p>{labels.done}</p>}
+            {job?.status === "failed" && <p>{labels.failed}</p>}
+            {job?.status === "conflict" && <p>{labels.conflict}</p>}
+          </div>
         </form>
       </Modal>
     </>

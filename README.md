@@ -48,9 +48,14 @@ server migration; rotating it invalidates existing backups.
 Restore with **Keep current data** to add missing records, or **Overwrite**
 to replace matching IDs. Neither mode removes records created since export.
 Conflicting schedules that would invalidate completed tasks stop the restore.
-Keep the page open until it finishes. Photos transfer separately; failed
-restores leave the collection unchanged and staged blobs expire after an hour
-for cleanup by the existing cron job.
+Keep the tab open during upload. The browser sends up to three photo-sized
+parts at a time. PostgreSQL tracks verified parts for 48 hours from the start;
+select the same file and mode to resume. Starting another upload replaces an
+unfinished upload. Once the server acknowledges the last part, the tab can
+close. The server commits the collection and job result atomically. Reopen
+My account to check progress. Profile checks and the daily cron reclaim
+interrupted processing after a two-minute lease. The cron also removes expired
+jobs and abandoned blobs. A failed restore leaves the collection unchanged.
 
 The same dialog accepts portable initial collections. These are **add-only**,
 even in overwrite mode. The file contains concatenated photo bytes, then

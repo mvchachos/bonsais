@@ -1,4 +1,5 @@
 import { cleanupPhotos } from "@/lib/photo-cleanup";
+import { processRestore } from "@/lib/restore";
 import { Resend } from "resend";
 import { emailConfig } from "@/lib/email";
 import { getDb } from "@/lib/db";
@@ -71,6 +72,14 @@ export async function GET(request: Request) {
   }
 
   let failures = 0;
+  const db = getDb();
+  const now = new Date();
+  await db.collectionRestore.deleteMany({ where: { expiresAt: { lte: now } } });
+  const interrupted = await db.collectionRestore.findMany({
+    where: { status: "processing", retryAt: { lte: now } }, select: { id: true },
+  });
+  for (const { id } of interrupted) await processRestore(db, id);
+
   try {
     await cleanupPhotos();
   } catch {

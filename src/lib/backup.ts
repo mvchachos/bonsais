@@ -60,21 +60,19 @@ export function readIndex(userId: string, index: Buffer): BackupTree[] | null {
       ? new Date(value) : value);
 }
 
-export function photoTicket(userId: string, id: string, hash: string) {
-  return sign(userId, "upload", `${id}:${hash}`).toString("hex");
-}
-
-export function receipt(userId: string, id: string, pathname: string) {
-  return sign(userId, "stored", `${id}:${pathname}`).toString("hex");
-}
-
-export type Upload = { pathname: string; signature: string };
-
 export class RestoreConflict extends Error {}
 
 export async function restoreCollection(db: PrismaClient, userId: string, trees: BackupTree[],
-  overwrite: boolean, uploads: Record<string, Upload>) {
+  overwrite: boolean, uploads: Map<string, string>, restoreId?: string) {
   await db.$transaction(async tx => {
+    if (restoreId) {
+      // Lock the job and commit its result together with the collection.
+      await tx.collectionRestore.update({
+        where: { id: restoreId, userId, status: "processing" },
+        data: { status: "done", manifest: new Uint8Array(), parts: { deleteMany: {} } },
+      });
+    }
+
     for (const { entries, reminders, photos, ...tree } of trees) {
       const where = { id: tree.id, userId };
       const current = await tx.bonsai.findFirst({ where, include });
@@ -124,12 +122,8 @@ export async function restoreCollection(db: PrismaClient, userId: string, trees:
           continue;
         }
 
-        const upload = uploads[photo.id];
-        if (!upload || typeof upload.pathname !== "string" ||
-            upload.signature !== receipt(userId, photo.id, upload.pathname)) {
-          throw new RestoreConflict("Missing photo upload");
-        }
-        const { pathname } = upload;
+        const pathname = uploads.get(photo.id);
+        if (!pathname) throw new RestoreConflict("Missing photo upload");
         await tx.blobCleanup.delete({ where: { pathname, dueAt: { gt: new Date() } } });
         // The delete trigger queues the old private blob for cleanup on commit.
         if (existing) await tx.photo.delete({ where: photoWhere });

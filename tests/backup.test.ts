@@ -5,7 +5,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
-import { exportCollection, readIndex, receipt, restoreCollection, RestoreConflict } from "../src/lib/backup.ts";
+import { digest, exportCollection, readIndex, restoreCollection, RestoreConflict } from "../src/lib/backup.ts";
+import { beginRestore, processRestore, uploadPart } from "../src/lib/restore.ts";
 import { initialCollection } from "../src/lib/initial-collection.ts";
 
 test("initial imports isolate account IDs and keep unnamed trees and same-day photos separate", () => {
@@ -38,6 +39,7 @@ test("private collection snapshot restores all relations atomically and merges b
   await server.start();
   const db = new PrismaClient({ adapter: new PrismaPg({
     connectionString: `postgresql://postgres@${server.getServerConn()}/postgres`,
+    max: 1,
   }) });
   t.after(async () => {
     await db.$disconnect();
@@ -80,21 +82,34 @@ test("private collection snapshot restores all relations atomically and merges b
   assert.equal("pathname" in trees[0].photos[0], false);
 
   await db.bonsai.delete({ where: { id: tree.id } });
-  await assert.rejects(restoreCollection(db, userId, trees, false, {}), RestoreConflict);
+  await assert.rejects(restoreCollection(db, userId, trees, false, new Map()), RestoreConflict);
   assert.equal(await db.bonsai.count({ where: { userId } }), 0);
 
   async function stage(pathname: string) {
     await db.blobCleanup.create({ data: { pathname, dueAt: new Date(Date.now() + 3600_000) } });
 
-    return { [photo.id]: { pathname, signature: receipt(userId, photo.id, pathname) } };
+    return new Map([[photo.id, pathname]]);
   }
 
-  await restoreCollection(db, userId, trees, false, await stage("restored"));
+  const job = await beginRestore(db, userId, index, false, bytes.length);
+  assert.ok(job);
+  const store = async () => {
+    await stage("restored");
+
+    return "restored";
+  };
+  assert.equal(await uploadPart(db, other, job.id, photo.id, bytes, store), null);
+  assert.equal(await uploadPart(db, userId, job.id, photo.id, Buffer.alloc(bytes.length), store), null);
+  assert.equal((await uploadPart(db, userId, job.id, photo.id, bytes, store))?.status, "processing");
+  assert.equal((await uploadPart(db, userId, job.id, photo.id, bytes, store))?.received, 1);
+  await processRestore(db, job.id);
+  await processRestore(db, job.id);
+  assert.equal((await db.collectionRestore.findUniqueOrThrow({ where: { id: job.id } })).status, "done");
   await db.bonsai.update({ where: { id: tree.id }, data: { notes: "New" } });
   await db.entry.delete({ where: { id: entryId } });
   await db.entry.create({ data: { bonsaiId: tree.id, kind: "note", performedOn: date } });
-  await restoreCollection(db, userId, trees, false, {});
-  await restoreCollection(db, userId, trees, false, {});
+  await restoreCollection(db, userId, trees, false, new Map());
+  await restoreCollection(db, userId, trees, false, new Map());
   assert.equal((await db.photo.findUniqueOrThrow({ where: { id: photo.id } })).entryId, entryId);
   assert.equal((await db.bonsai.findUniqueOrThrow({ where: { id: tree.id } })).notes, "New");
 
@@ -108,4 +123,33 @@ test("private collection snapshot restores all relations atomically and merges b
   assert.equal(await db.reminderCompletion.count(), 1);
   assert.deepEqual(await db.photo.findMany(), [{ ...photo, pathname: "replaced" }]);
   assert.ok(await db.blobCleanup.findUnique({ where: { pathname: "restored" } }));
+
+  const manifest = Buffer.from("INITIAL1" + JSON.stringify([{
+    key: crypto.randomUUID(), species: "Olea Europaea", alias: null,
+    photos: [1, 2, 3].map(day => ({
+      date: `2026-01-0${day}T10:00:00Z`, digest: digest(bytes), type: "image/png", size: bytes.length,
+    })),
+  }]));
+  const start = () => beginRestore(db, userId, manifest, false, bytes.length * 3);
+  const started = await start();
+  assert.ok(started);
+  const send = (part: { id: string }) => uploadPart(db, userId, started.id, part.id, bytes, async () => {
+    await stage(part.id);
+
+    return part.id;
+  });
+  await send(started.parts[1]);
+  await send(started.parts[1]);
+  const resumed = await start();
+  assert.equal(resumed?.id, started.id);
+  assert.equal(resumed?.received, 1);
+  assert.deepEqual(resumed?.parts.map(part => part.uploaded), [false, true, false]);
+  assert.equal(await db.bonsai.count(), 2);
+
+  await Promise.all([send(started.parts[2]), send(started.parts[0])]);
+  await assert.rejects(start(), RestoreConflict);
+  await processRestore(db, started.id);
+  assert.equal(await db.bonsai.count(), 3);
+  assert.equal(await db.photo.count(), 4);
+  assert.equal(await db.restorePart.count(), 0);
 });

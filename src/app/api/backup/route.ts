@@ -1,12 +1,13 @@
 import { get } from "@vercel/blob";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { maxPhotoBytes, uuid } from "@/lib/photo";
 import { stagePhoto } from "@/lib/store-photo";
-import { initialCollection } from "@/lib/initial-collection";
 import { allowAttempt } from "@/lib/rate-limit";
-import { digest, exportCollection, photoTicket, readIndex, receipt, restoreCollection, RestoreConflict } from "@/lib/backup";
+import { exportCollection, RestoreConflict } from "@/lib/backup";
+import { beginRestore, processRestore, progress, uploadPart } from "@/lib/restore";
 
 export const maxDuration = 300;
 
@@ -42,58 +43,53 @@ export async function POST(request: Request) {
   if (Number(request.headers.get("content-length")) > 4_400_000) return new Response(null, { status: 413 });
 
   const form = await request.formData();
-  const file = form.get("photo");
+  const db = getDb();
+  function schedule(id: string) {
+    after(async () => {
+      await processRestore(db, id);
+      revalidatePath("/collection", "layout");
+      revalidatePath("/agenda");
+    });
+  }
+
+  if (form.has("status")) {
+    const job = await db.collectionRestore.findFirst({
+      where: { userId, expiresAt: { gt: new Date() } }, select: progress,
+    });
+    if (job?.status === "processing" && job.retryAt <= new Date()) schedule(job.id);
+
+    return Response.json(job);
+  }
+
+  const file = form.get("part");
   if (file instanceof File) {
     const id = String(form.get("id"));
-    const bonsaiId = String(form.get("bonsaiId"));
-    if (!uuid.test(id) || !uuid.test(bonsaiId) || file.size > maxPhotoBytes) return new Response(null, { status: 400 });
-
-    const bytes = Buffer.from(await file.arrayBuffer());
-    if (form.get("ticket") !== photoTicket(userId, `${bonsaiId}:${id}`, digest(bytes))) {
-      return new Response(null, { status: 400 });
-    }
+    const photoId = String(form.get("photoId"));
+    if (!uuid.test(id) || !uuid.test(photoId) || file.size > maxPhotoBytes) return new Response(null, { status: 400 });
     if (!await allowAttempt("backup-photo", userId, 2000, 15)) return new Response(null, { status: 429 });
 
-    const pathname = await stagePhoto(bonsaiId, bytes, file.type);
-    if (!pathname) return new Response(null, { status: 415 });
+    const job = await uploadPart(db, userId, id, photoId, Buffer.from(await file.arrayBuffer()), stagePhoto);
+    if (!job) return new Response(null, { status: 400 });
+    if (job.status === "processing") schedule(job.id);
 
-    return Response.json({ pathname, signature: receipt(userId, id, pathname) });
+    return Response.json(job);
   }
 
   const index = form.get("index");
   const mode = form.get("mode");
-  if (!(index instanceof File) || (mode !== "keep" && mode !== "overwrite")) return new Response(null, { status: 400 });
-
-  const data = Buffer.from(await index.arrayBuffer());
-  const initial = data.subarray(0, 8).toString() === "INITIAL1";
-  const trees = initial ? initialCollection(userId, data.subarray(8)) : readIndex(userId, data);
-  if (!trees) return new Response(null, { status: 400 });
-
-  const db = getDb();
-  const uploads = form.get("uploads");
-  if (uploads === null) {
-    const existing = new Set(initial || mode === "keep" ? (await db.photo.findMany({
-      where: { bonsai: { userId } }, select: { id: true },
-    })).map(photo => photo.id) : []);
-
-    return Response.json(trees.flatMap(tree => tree.photos.map(({ id, bonsaiId, digest, size, type }) => ({
-      id, bonsaiId, size, type, digest,
-      ticket: existing.has(id) ? null : photoTicket(userId, `${bonsaiId}:${id}`, digest),
-    }))));
+  if (!(index instanceof File) || index.size > 4_000_000 || (mode !== "keep" && mode !== "overwrite")) {
+    return new Response(null, { status: 400 });
   }
+  if (!await allowAttempt("backup-start", userId, 30, 15)) return new Response(null, { status: 429 });
 
-  if (typeof uploads !== "string") return new Response(null, { status: 400 });
   try {
-    const records = JSON.parse(uploads);
-    if (!records || typeof records !== "object" || Array.isArray(records)) return new Response(null, { status: 400 });
-    await restoreCollection(db, userId, trees, !initial && mode === "overwrite", records);
+    const job = await beginRestore(db, userId, Buffer.from(await index.arrayBuffer()), mode === "overwrite", Number(form.get("size")));
+    if (!job) return new Response(null, { status: 400 });
+    if (job.status === "processing") schedule(job.id);
+
+    return Response.json(job);
   } catch (error) {
-    if (error instanceof SyntaxError) return new Response(null, { status: 400 });
     if (error instanceof RestoreConflict) return new Response(null, { status: 409 });
     throw error;
   }
-  revalidatePath("/collection", "layout");
-  revalidatePath("/agenda");
-
-  return Response.json({ trees: trees.length });
 }
