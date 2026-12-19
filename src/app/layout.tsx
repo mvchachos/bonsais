@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
-import { getMessages, locales, localeNames } from "@/lib/i18n";
+import { getMessages, locales, localeNames, type Locale } from "@/lib/i18n";
 import { changeLocale } from "@/actions/locale";
 import "./style.css";
+
+const flags: Record<Locale, string> = {
+  en: "🇬🇧", es: "🇪🇸", zh: "🇨🇳", hi: "🇮🇳", ar: "🇸🇦", pt: "🇧🇷",
+};
 
 export const metadata: Metadata = {
   title: "Bonsais",
@@ -16,12 +20,16 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body>
         <header className="topbar">
           <a className="brand" href="/"><span className="brand-mark">✳</span> {t.brand}</a>
-          <form action={changeLocale} className="language-form">
-            <label htmlFor="locale">{t.language}</label>
-            <select id="locale" name="locale" defaultValue={locale}>
-              {locales.map((item) => <option key={item} value={item}>{localeNames[item]}</option>)}
-            </select>
-            <button type="submit">{t.save}</button>
+          <button className="language-trigger" popoverTarget="languages" aria-label={`${t.language}: ${localeNames[locale]}`}>
+            {flags[locale]}
+          </button>
+          <form key={locale} id="languages" popover="auto" action={changeLocale} className="language-form">
+            {locales.map(item => (
+              <button key={item} name="locale" value={item} lang={item} aria-current={item === locale}
+                type={item === locale ? "button" : "submit"} popoverTarget={item === locale ? "languages" : undefined}>
+                <span aria-hidden="true">{flags[item]}</span> {localeNames[item]}
+              </button>
+            ))}
           </form>
         </header>
         <main>{children}</main>

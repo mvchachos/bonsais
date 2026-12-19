@@ -15,8 +15,16 @@ button, select { cursor: pointer; }
 .topbar { min-height: 76px; padding: 1rem max(1.5rem, calc((100% - 1200px) / 2)); background: white; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .brand { color: var(--ink); text-decoration: none; font-weight: 800; font-size: 1.35rem; letter-spacing: -.05em; }
 .brand-mark { display: inline-grid; place-items: center; width: 36px; height: 36px; background: var(--yellow); border-radius: 50%; }
-.language-form { display: flex; align-items: center; gap: .5rem; font-size: .85rem; }
-.language-form select, .language-form button { border: 1px solid var(--border); border-radius: .4rem; background: white; padding: .35rem; }
+.language-trigger, .language-form button { display: flex; align-items: center; min-height: 44px; border: 0; border-radius: .5rem; background: white; color: var(--ink); }
+.language-trigger { width: 44px; justify-content: center; font-size: 1.4rem; anchor-name: --language; }
+.language-form { position: fixed; inset: auto; inset-block-start: 4rem; inset-inline-end: max(1.5rem, (100% - 1200px) / 2); margin: 0; width: 180px; max-height: calc(100dvh - 5rem); padding: .25rem; border: 1px solid var(--border); border-radius: .75rem; box-shadow: 0 8px 24px #12233524; }
+@supports (top: anchor(bottom)) {
+  .language-form { position-anchor: --language; top: calc(anchor(bottom) + .25rem); }
+}
+.language-form button { width: 100%; gap: .65rem; padding-inline: .75rem; font-size: .9rem; }
+.language-form span { font-size: 1.2rem; }
+.language-trigger:hover, .language-form button:hover { background: #e7f5ff; }
+.language-form button[aria-current="true"] { background: var(--yellow); font-weight: 700; }
 .auth-layout { min-height: calc(100vh - 76px); display: grid; grid-template-columns: 1fr 1fr; }
 .auth-intro { background: var(--blue); padding: clamp(2rem, 8vw, 8rem); display: flex; flex-direction: column; justify-content: center; }
 .auth-intro h1 { font-size: clamp(2.6rem, 5vw, 5.2rem); line-height: 1.05; letter-spacing: -.055em; max-width: 12ch; margin: 1rem 0; }
