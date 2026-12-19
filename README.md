@@ -14,8 +14,10 @@ titles and notes. Results link directly to matching timeline entries and tasks.
 On mobile, the bottom bar opens the collection, search and agenda.
 The sign-in scene loops through day and night. Enable reduced motion on
 your device for a static illustration.
-The tree header shows the chosen cover or the latest photo and links to the
-timeline and gallery. Add and edit actions open dialogs; deletion has a
+The tree header shows the chosen cover or the latest photo. The journal includes
+photos inline; open Photos in its heading to compare pictures or manage the cover.
+Agenda appears for overdue reminders and those due within seven days.
+Add and edit actions open dialogs; deletion has a
 separate confirmation. Dialogs block interaction with the page until dismissed. Use the close button
 or Escape to return to the previous screen. Date fields support keyboard
 entry and a localized calendar with month and year selectors.

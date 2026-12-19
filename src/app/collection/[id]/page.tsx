@@ -75,10 +75,11 @@ export default async function BonsaiDetail({ params, searchParams }: {
           <span className="eyebrow">{t.collection}</span>
           <h1>{name}</h1>
           {bonsai.alias && <i>{bonsai.species}</i>}
-          <div className="tree-stats">
-            <a href="#journal">{t.history} · {timeline.length}</a>
-            <a href="#photos">{t.photos} · {bonsai.photos.length}</a>
-          </div>
+          {(bonsai.origin || bonsai.acquiredOn || bonsai.price) && <dl className="tree-facts">
+            {bonsai.origin && <div><dt>{t.origin}</dt><dd>{t[origins.find(origin => origin === bonsai.origin) ?? "other"]}</dd></div>}
+            {bonsai.acquiredOn && <div><dt>{t.acquired}</dt><dd>{formatDate(bonsai.acquiredOn)}</dd></div>}
+            {bonsai.price && <div><dt>{t.price}</dt><dd>{bonsai.price.toString()}</dd></div>}
+          </dl>}
           <div className="tree-actions">
             <ModalButton className="primary" target="new-entry"><ActionIcon name="add" />{t.newEntry}</ModalButton>
             <ModalButton className="secondary icon-button" target="add-photo" label={t.addPhoto}><ActionIcon name="camera" /></ModalButton>
@@ -88,20 +89,35 @@ export default async function BonsaiDetail({ params, searchParams }: {
             </form>
           </div>
         </div>
+        {bonsai.notes && <p className="tree-notes">{bonsai.notes}</p>}
       </div>
       {query.error && <p className="notice error" role="alert">{t.formError}</p>}
       <div className="collection-layout">
+        {upcoming.length > 0 && <aside className="panel tree-agenda">
+          <h2><Link href={`/agenda?tree=${id}`}>{agendaMessages[locale].agenda}</Link></h2>
+          {upcoming.map(({ date, task }) => (
+            <a key={task.id} href={`/agenda#task-${task.id}`}>
+              <time className={date < day ? "overdue" : undefined} dateTime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time>
+              {task.title}
+            </a>
+          ))}
+        </aside>}
         <section className="panel" id="journal">
-            <h2>{t.history}</h2>
+            <div className="record-heading">
+              <h2>{t.history}</h2>
+              {cover && <ModalButton className="secondary" target="photos">{t.photos}</ModalButton>}
+            </div>
             {timeline.length === 0 && <p>{t.noEntries}</p>}
             {timeline.map(({ entry, date, photos }) => (
               <article className="event" id={entry ? `entry-${entry.id}` : `photo-${photos[0].id}`} key={entry?.id ?? photos[0].id}>
                 <time dateTime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time>
                 <h3>{entry ? t[kinds.find((kind) => kind === entry.kind) ?? "other"] : t.photos}</h3>
                 {entry?.notes && <p>{entry.notes}</p>}
-                {photos.map(photo => (
-                  <a key={photo.id} href={`/api/photos/${photo.id}`}><img width="120" loading="lazy" src={`/api/photos/${photo.id}`} alt={formatDate(photo.takenOn)} /></a>
-                ))}
+                {photos.length > 0 && <div className="event-photos">
+                  {photos.map(photo => (
+                    <a key={photo.id} href={`/api/photos/${photo.id}`}><img loading="lazy" src={`/api/photos/${photo.id}`} alt={formatDate(photo.takenOn)} /></a>
+                  ))}
+                </div>}
                 {entry && <div className="record-actions">
                   <ModalButton className="secondary icon-button" label={t.editEntry} target={`edit-${entry.id}`}><ActionIcon name="edit" /></ModalButton>
                   <form action={deleteEntry.bind(null, id, entry.id)}>
@@ -117,24 +133,12 @@ export default async function BonsaiDetail({ params, searchParams }: {
               </article>
             ))}
         </section>
-        <aside className="panel">
-          {(bonsai.origin || bonsai.acquiredOn || bonsai.price || bonsai.notes) && <h2>{agendaMessages[locale].tree}</h2>}
-          {bonsai.origin && <p>{t.origin}: {t[origins.find(origin => origin === bonsai.origin) ?? "other"]}</p>}
-          {bonsai.acquiredOn && <p>{t.acquired}: {formatDate(bonsai.acquiredOn)}</p>}
-          {bonsai.price && <p>{t.price}: {bonsai.price.toString()}</p>}
-          {bonsai.notes && <p>{bonsai.notes}</p>}
-          <h2><Link href={`/agenda?tree=${id}`}>{agendaMessages[locale].agenda}</Link></h2>
-          {upcoming.length === 0 && <p>{agendaMessages[locale].noDue}</p>}
-          {upcoming.map(({ date, task }) => <p key={task.id}><a href={`/agenda#task-${task.id}`}>{formatDate(date)} · {task.title}</a></p>)}
-        </aside>
       </div>
-      <div id="photos" className="section-gap">
-        <Gallery tree={id} today={today} t={t} locale={locale}
-          entries={bonsai.entries.map(entry => ({
-            id: entry.id, label: `${formatDate(entry.performedOn)} · ${t[kinds.find(k => k === entry.kind) ?? "other"]} · ${entry.notes?.slice(0, 40) ?? ""}`,
-          }))}
-          photos={bonsai.photos.map(photo => ({ id: photo.id, cover: photo.cover, label: formatDate(photo.takenOn) }))} />
-      </div>
+      <Gallery tree={id} today={today} t={t} locale={locale}
+        entries={bonsai.entries.map(entry => ({
+          id: entry.id, label: `${formatDate(entry.performedOn)} · ${t[kinds.find(k => k === entry.kind) ?? "other"]} · ${entry.notes?.slice(0, 40) ?? ""}`,
+        }))}
+        photos={bonsai.photos.map(photo => ({ id: photo.id, cover: photo.cover, label: formatDate(photo.takenOn) }))} />
       <Modal id="new-entry" title={t.newEntry} close={t.close} key={`entry-${bonsai.entries.length}-${query.error}`}>
         <PhotoForm tree={id} t={t} action={saveEntry.bind(null, id, null)}>{entryFields()}</PhotoForm>
       </Modal>
