@@ -31,7 +31,7 @@ export default async function Agenda({ searchParams }: {
   const iso = (date: Date) => date.toISOString().slice(0, 10);
 
   return (
-    <div className="container">
+    <div className="container agenda-page">
       <div className="page-heading"><h1>{labels.agenda}</h1><Link href="/profile">{labels.preferences}</Link></div>
       {params.error && <p className="notice error" role="alert">{params.error === "completed" ? labels.scheduleLocked : labels.error}</p>}
       <div className="collection-layout">

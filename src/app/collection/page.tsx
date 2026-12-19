@@ -45,7 +45,7 @@ export default async function Collection({ searchParams }: { searchParams: Promi
         <button className="primary" popoverTarget="add-tree">+ {t.add}</button>
       </div>
       {params.error && <p className="notice error" role="alert">{t.invalid}</p>}
-      <div>
+      <div className={query ? "search-results" : undefined}>
         <section>
           <form action="/collection" className="form-grid collection-search" role="search">
             <label>{t.searchCollection}<input id="search" name="q" type="search" defaultValue={query} maxLength={200} /></label>
