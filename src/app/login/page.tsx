@@ -1,16 +1,24 @@
 import Link from "next/link";
 import { login } from "@/actions/auth";
+import { LanguageTrigger } from "@/components/language-trigger";
 import { getMessages } from "@/lib/i18n";
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; registered?: string; reset?: string }> }) {
-  const { t } = await getMessages();
+  const { t, locale } = await getMessages();
   const params = await searchParams;
 
   return (
-    <div className="auth-layout">
-      <div className="auth-intro"><span className="eyebrow">BONSAIS / JOURNAL</span><h1>{t.tagline}</h1></div>
+    <div className="auth-layout splash">
+      <div className="splash-art">
+        <h1>{t.brand}</h1>
+        <div className="splash-tree" aria-hidden="true"><i /><i /><i /></div>
+        <p>{t.tagline}</p>
+      </div>
       <section className="panel auth-panel">
-        <h2>{t.login}</h2>
+        <div className="splash-heading">
+          <h2>{t.login}</h2>
+          <LanguageTrigger locale={locale} label={t.language} />
+        </div>
         {params.error && <p className="notice error" role="alert">{t.loginError}</p>}
         {params.registered && <p className="notice" role="status">{t.registered}</p>}
         {params.reset && <p className="notice" role="status">{t.resetDone}</p>}

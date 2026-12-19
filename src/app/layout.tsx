@@ -4,13 +4,10 @@ import { auth } from "@/auth";
 import { logout } from "@/actions/auth";
 import { SearchLink } from "@/components/search-link";
 import { agendaMessages } from "@/lib/agenda-messages";
-import { getMessages, locales, localeNames, type Locale } from "@/lib/i18n";
+import { getMessages, locales, localeNames } from "@/lib/i18n";
+import { flags, LanguageTrigger } from "@/components/language-trigger";
 import { changeLocale } from "@/actions/locale";
 import "./style.css";
-
-const flags: Record<Locale, string> = {
-  en: "🇬🇧", es: "🇪🇸", zh: "🇨🇳", hi: "🇮🇳", ar: "🇸🇦", pt: "🇧🇷",
-};
 
 export const metadata: Metadata = {
   title: "Bonsais",
@@ -43,17 +40,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               {agendaMessages[locale].agenda}
             </Link>
           </nav>}
-          <button className="language-trigger" popoverTarget="languages" aria-label={`${t.language}: ${localeNames[locale]}`}>
-            {flags[locale]}
-          </button>
-          <form key={locale} id="languages" popover="auto" action={changeLocale} className="language-form">
-            {locales.map(item => (
-              <button key={item} name="locale" value={item} lang={item} aria-current={item === locale}
-                type={item === locale ? "button" : "submit"} popoverTarget={item === locale ? "languages" : undefined}>
-                <span aria-hidden="true">{flags[item]}</span> {localeNames[item]}
-              </button>
-            ))}
-          </form>
+          <LanguageTrigger locale={locale} label={t.language} />
           {signedIn && <>
             <Link className="account-link" href="/profile" aria-label={t.profile} title={t.profile}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -70,6 +57,14 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </form>
           </>}
         </header>
+        <form key={locale} id="languages" popover="auto" action={changeLocale} className="language-form">
+          {locales.map(item => (
+            <button key={item} name="locale" value={item} lang={item} aria-current={item === locale}
+              type={item === locale ? "button" : "submit"} popoverTarget={item === locale ? "languages" : undefined}>
+              <span aria-hidden="true">{flags[item]}</span> {localeNames[item]}
+            </button>
+          ))}
+        </form>
         <main>{children}</main>
       </body>
     </html>
