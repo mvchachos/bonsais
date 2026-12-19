@@ -14,7 +14,8 @@ titles and notes. Results link directly to matching timeline entries and tasks.
 On mobile, the bottom bar opens the collection, search and agenda.
 The sign-in scene loops through day and night. Enable reduced motion on
 your device for a static illustration.
-The tree header shows the chosen cover or the latest photo. The journal groups
+The full-width tree header blends the chosen cover or latest photo into the
+yellow background. Select the cover to open the photo viewer. The journal groups
 standalone photos by day and keeps attached photos with their entries. Open a
 photo from the cover, journal or gallery to browse the tree's photos by swiping,
 using the arrows or pressing the left and right keys. Escape closes the viewer.

@@ -65,22 +65,21 @@ export default async function BonsaiDetail({ params, searchParams }: {
 
   return (
     <PhotoViewer photos={gallery} name={name} t={t} locale={locale}>
-      <Link href="/collection">{t.back}</Link>
-      <div className="tree-hero">
+      <header className="tree-hero">
+        <Link className="tree-back" href="/collection">{t.back}</Link>
         {cover ? (
           <PhotoLink className="tree-portrait" id={cover.id}>
             <img src={`/api/photos/${cover.id}`} alt={`${name} · ${formatDate(cover.takenOn)}`} />
-            <span>{formatDate(cover.takenOn)}</span>
+            <span aria-hidden="true"><ActionIcon name="camera" />{formatDate(cover.takenOn)}</span>
           </PhotoLink>
         ) : <div className="tree-illustration" aria-hidden="true" />}
         <div className="tree-overview">
-          <span className="eyebrow">{t.collection}</span>
           <h1>{name}</h1>
           {bonsai.alias && <i>{bonsai.species}</i>}
           {(bonsai.origin || bonsai.acquiredOn || bonsai.price) && <dl className="tree-facts">
             {bonsai.origin && <div><dt>{t.origin}</dt><dd>{t[origins.find(origin => origin === bonsai.origin) ?? "other"]}</dd></div>}
-            {bonsai.acquiredOn && <div><dt>{t.acquired}</dt><dd>{formatDate(bonsai.acquiredOn)}</dd></div>}
-            {bonsai.price && <div><dt>{t.price}</dt><dd>{bonsai.price.toString()}</dd></div>}
+            {bonsai.acquiredOn && <div><dt>{t.acquisitionDate}</dt><dd>{formatDate(bonsai.acquiredOn)}</dd></div>}
+            {bonsai.price && <div><dt>{t.purchasePrice}</dt><dd>{bonsai.price.toString()}</dd></div>}
           </dl>}
           <div className="tree-actions">
             <ModalButton className="primary" target="new-entry"><ActionIcon name="add" />{t.newEntry}</ModalButton>
@@ -91,8 +90,8 @@ export default async function BonsaiDetail({ params, searchParams }: {
             </form>
           </div>
         </div>
-        {bonsai.notes && <p className="tree-notes">{bonsai.notes}</p>}
-      </div>
+      </header>
+      {bonsai.notes && <p className="tree-notes">{bonsai.notes}</p>}
       {query.error && <p className="notice error" role="alert">{t.formError}</p>}
       <div className="collection-layout">
         {upcoming.length > 0 && <aside className="panel tree-agenda">

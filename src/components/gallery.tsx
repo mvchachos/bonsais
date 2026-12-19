@@ -65,7 +65,7 @@ export function PhotoViewer({ photos, name, t, locale, children }: {
   }
 
   return (
-    <div className="container tree-detail">
+    <div className="tree-detail">
       <OpenPhoto.Provider value={open}>{children}</OpenPhoto.Provider>
       <dialog ref={dialog} className="photo-viewer" aria-label={`${name} · ${t.photos}`}
         onClose={() => setIndex(-1)}
