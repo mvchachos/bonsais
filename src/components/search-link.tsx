@@ -1,10 +1,8 @@
 "use client";
 
-import { useRef } from "react";
+import { Modal } from "./modal";
 
-export function SearchLink({ label, hint }: { label: string; hint: string }) {
-  const popup = useRef<HTMLFormElement>(null);
-
+export function SearchLink({ label, hint, close }: { label: string; hint: string; close: string }) {
   return (
     <>
       <a href="/collection#search" onClick={event => {
@@ -15,19 +13,24 @@ export function SearchLink({ label, hint }: { label: string; hint: string }) {
           event.preventDefault();
           field.focus();
           field.scrollIntoView({ block: "center" });
-        } else if (window.matchMedia("(max-width: 750px)").matches && popup.current?.showPopover) {
+        } else if (window.matchMedia("(max-width: 750px)").matches) {
+          const popup = document.getElementById("quick-search");
+          if (!(popup instanceof HTMLDialogElement)) return;
+
           event.preventDefault();
-          popup.current.showPopover();
-          popup.current.querySelector("input")?.focus();
+          popup.showModal();
+          popup.querySelector("input")?.focus();
         }
       }}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /></svg>
         {label}
       </a>
-      <form ref={popup} popover="auto" action="/collection" className="panel editor form-grid quick-search" role="search">
-        <label>{hint}<input name="q" type="search" maxLength={200} /></label>
-        <button type="submit" className="primary">{label}</button>
-      </form>
+      <Modal id="quick-search" title={label} close={close}>
+        <form action="/collection" className="form-grid" role="search">
+          <label>{hint}<input name="q" type="search" maxLength={200} /></label>
+          <button type="submit" className="primary">{label}</button>
+        </form>
+      </Modal>
     </>
   );
 }

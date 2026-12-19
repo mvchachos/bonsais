@@ -3,6 +3,8 @@ import { requireUserId } from "@/lib/account";
 import { getDb } from "@/lib/db";
 import { getMessages } from "@/lib/i18n";
 import { SpeciesInput } from "@/components/species-input";
+import { DateField } from "@/components/date-field";
+import { Modal, ModalButton } from "@/components/modal";
 import Link from "next/link";
 import { kinds, origins } from "@/lib/form-data";
 import { agendaMessages } from "@/lib/agenda-messages";
@@ -42,7 +44,7 @@ export default async function Collection({ searchParams }: { searchParams: Promi
     <div className="container">
       <div className="page-heading collection-hero">
         <div><span className="eyebrow">{t.brand} / {t.history}</span><h1>{t.collection}</h1><p>{t.collectionIntro}</p></div>
-        <button className="primary" popoverTarget="add-tree">+ {t.add}</button>
+        <ModalButton className="primary" target="add-tree">+ {t.add}</ModalButton>
       </div>
       {params.error && <p className="notice error" role="alert">{t.invalid}</p>}
       <div className={query ? "search-results" : undefined}>
@@ -74,17 +76,15 @@ export default async function Collection({ searchParams }: { searchParams: Promi
             </div>
           )}
         </section>
-        <section className="panel editor" id="add-tree" popover="auto" role="dialog" aria-label={t.add} key={`${bonsais[0]?.id}-${params.error}`}>
-          <button className="dismiss" popoverTarget="add-tree" aria-label={t.close}>×</button>
-          <h2>{t.add}</h2>
+        <Modal id="add-tree" title={t.add} close={t.close} key={`${bonsais[0]?.id}-${params.error}`}>
           <form action={createBonsai} className="form-grid">
             <SpeciesInput labels={{ species: t.species, hint: t.speciesHint, loading: t.speciesLoading, unavailable: t.speciesUnavailable, credit: t.speciesCredit }} />
             <label>{t.alias}<input name="alias" maxLength={200} /></label>
-            <label>{t.acquired}<input name="acquired" type="date" /></label>
+            <DateField name="acquired" label={t.acquired} locale={locale} close={t.close} />
             <label>{t.notes}<textarea name="notes" maxLength={5000} rows={3} /></label>
             <button className="primary" type="submit">{t.save}</button>
           </form>
-        </section>
+        </Modal>
       </div>
     </div>
   );

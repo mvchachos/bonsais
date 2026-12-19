@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteBonsai, deleteEntry, saveEntry, updateBonsai } from "@/actions/bonsai";
 import { DeleteButton } from "@/components/delete-button";
+import { DateField } from "@/components/date-field";
+import { Modal, ModalButton } from "@/components/modal";
 import { requireUserId } from "@/lib/account";
 import { getDb } from "@/lib/db";
 import { kinds, origins } from "@/lib/form-data";
@@ -51,7 +53,7 @@ export default async function BonsaiDetail({ params, searchParams }: {
   const entryFields = (entry?: typeof bonsai.entries[number]) => (
     <>
       <label>{t.kind}<select name="kind" defaultValue={entry?.kind}>{kinds.map(kind => <option key={kind} value={kind}>{t[kind]}</option>)}</select></label>
-      <label>{t.performed}<input name="performed" type="date" defaultValue={entry?.performedOn.toISOString().slice(0, 10) ?? today} required /></label>
+      <DateField label={t.performed} name="performed" defaultValue={entry?.performedOn.toISOString().slice(0, 10) ?? today} required locale={locale} close={t.close} />
       <label>{t.notes}<textarea name="notes" defaultValue={entry?.notes ?? ""} maxLength={5000} rows={3} /></label>
     </>
   );
@@ -62,9 +64,9 @@ export default async function BonsaiDetail({ params, searchParams }: {
       <div className="page-heading">
         <div><h1>{bonsai.alias || bonsai.species}</h1>{bonsai.alias && <p><i>{bonsai.species}</i></p>}</div>
         <div className="tree-actions">
-          <button className="primary" popoverTarget="new-entry">+ {t.newEntry}</button>
-          <button className="secondary" popoverTarget="add-photo">{t.addPhoto}</button>
-          <button className="secondary" popoverTarget="edit-tree">{t.edit}</button>
+          <ModalButton className="primary" target="new-entry">+ {t.newEntry}</ModalButton>
+          <ModalButton className="secondary" target="add-photo">{t.addPhoto}</ModalButton>
+          <ModalButton className="secondary" target="edit-tree">{t.edit}</ModalButton>
           <a href="#photos">{t.photos}</a>
         </div>
       </div>
@@ -105,31 +107,27 @@ export default async function BonsaiDetail({ params, searchParams }: {
         </aside>
       </div>
       <div id="photos" className="section-gap">
-        <Gallery tree={id} today={today} t={t}
+        <Gallery tree={id} today={today} t={t} locale={locale}
           entries={bonsai.entries.map(entry => ({
             id: entry.id, label: `${formatDate(entry.performedOn)} · ${t[kinds.find(k => k === entry.kind) ?? "other"]} · ${entry.notes?.slice(0, 40) ?? ""}`,
           }))}
           photos={bonsai.photos.map(photo => ({ id: photo.id, cover: photo.cover, label: formatDate(photo.takenOn) }))} />
       </div>
-      <section className="panel editor" id="new-entry" popover="auto" role="dialog" aria-label={t.newEntry} key={`entry-${bonsai.entries.length}-${query.error}`}>
-        <button className="dismiss" popoverTarget="new-entry" aria-label={t.close}>×</button>
-        <h2>{t.newEntry}</h2>
+      <Modal id="new-entry" title={t.newEntry} close={t.close} key={`entry-${bonsai.entries.length}-${query.error}`}>
         <PhotoForm tree={id} t={t} action={saveEntry.bind(null, id, null)}>{entryFields()}</PhotoForm>
-      </section>
-      <section className="panel editor" id="edit-tree" popover="auto" role="dialog" aria-label={t.edit} key={`${bonsai.updatedAt.getTime()}-${query.error}`}>
-          <button className="dismiss" popoverTarget="edit-tree" aria-label={t.close}>×</button>
-          <h2>{t.edit}</h2>
+      </Modal>
+      <Modal id="edit-tree" title={t.edit} close={t.close} key={`${bonsai.updatedAt.getTime()}-${query.error}`}>
           <form action={updateBonsai.bind(null, id)} className="form-grid">
             <label>{t.species}<input name="species" defaultValue={bonsai.species} maxLength={200} required /></label>
             <label>{t.alias}<input name="alias" defaultValue={bonsai.alias ?? ""} maxLength={200} /></label>
             <label>{t.origin}<select name="origin" defaultValue={bonsai.origin ?? ""}><option value="">{t.unknown}</option>{origins.map((origin) => <option key={origin} value={origin}>{t[origin]}</option>)}</select></label>
-            <label>{t.acquired}<input name="acquired" type="date" defaultValue={bonsai.acquiredOn?.toISOString().slice(0, 10) ?? ""} /></label>
+            <DateField name="acquired" label={t.acquired} defaultValue={bonsai.acquiredOn?.toISOString().slice(0, 10)} locale={locale} close={t.close} />
             <label>{t.price}<input name="price" type="number" step="0.01" min="0" max="9999999999.99" defaultValue={bonsai.price?.toString() ?? ""} /></label>
             <label>{t.notes}<textarea name="notes" defaultValue={bonsai.notes ?? ""} maxLength={5000} rows={3} /></label>
             <button className="primary">{t.save}</button>
           </form>
           <form className="section-gap" action={deleteBonsai.bind(null, id)}><DeleteButton label={t.delete} confirmMessage={t.confirmDelete} /></form>
-      </section>
+      </Modal>
     </div>
   );
 }

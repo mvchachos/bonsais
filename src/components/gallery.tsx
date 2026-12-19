@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { changePhoto } from "@/actions/bonsai";
 import { DeleteButton } from "@/components/delete-button";
 import { maxPhotoBytes, photoTypes } from "@/lib/photo";
-import type { getMessages } from "@/lib/i18n";
+import type { getMessages, Locale } from "@/lib/i18n";
+import { DateField } from "./date-field";
+import { Modal, ModalButton } from "./modal";
 
 async function prepare(file: File): Promise<Blob> {
   if (file.size <= maxPhotoBytes) return file;
@@ -76,7 +78,7 @@ export function PhotoForm({ tree, t, action, children }: {
       setProgress("");
       if (uploaded) {
         form.reset();
-        form.closest<HTMLElement>(":popover-open")?.hidePopover();
+        form.closest("dialog")?.close();
         router.refresh();
       }
     }
@@ -95,8 +97,8 @@ export function PhotoForm({ tree, t, action, children }: {
   );
 }
 
-export function Gallery({ tree, today, entries, photos, t }: {
-  tree: string; today: string; entries: Item[]; photos: (Item & { cover: boolean })[]; t: Messages;
+export function Gallery({ tree, today, entries, photos, t, locale }: {
+  tree: string; today: string; entries: Item[]; photos: (Item & { cover: boolean })[]; t: Messages; locale: Locale;
 }) {
   const [ids, setIds] = useState<string[]>([]);
   const selected = photos.filter((photo) => ids.includes(photo.id));
@@ -104,17 +106,15 @@ export function Gallery({ tree, today, entries, photos, t }: {
   return (
     <section className="panel gallery">
       <h2>{t.photos}</h2>
-      <button className="secondary" popoverTarget="add-photo">{t.addPhoto}</button>
-      <section className="panel editor" id="add-photo" popover="auto" role="dialog" aria-label={t.addPhoto}>
-        <button className="dismiss" popoverTarget="add-photo" aria-label={t.close}>×</button>
-        <h2>{t.addPhoto}</h2>
+      <ModalButton className="secondary" target="add-photo">{t.addPhoto}</ModalButton>
+      <Modal id="add-photo" title={t.addPhoto} close={t.close}>
         <PhotoForm tree={tree} t={t}>
-          <label>{t.performed}<input type="date" name="takenOn" defaultValue={today} required /></label>
+          <DateField label={t.performed} name="takenOn" defaultValue={today} required locale={locale} close={t.close} />
           {entries.length > 0 && <label>{t.history}<select name="entryId"><option value="">{t.unknown}</option>
             {entries.map(({ id, label }) => <option value={id} key={id}>{label}</option>)}
           </select></label>}
         </PhotoForm>
-      </section>
+      </Modal>
       {photos.length > 1 && <h3>{t.compare}</h3>}
       {selected.length === 2 && <div className="comparison">{selected.map(({ id, label }) => (
         <figure key={id}><img src={`/api/photos/${id}`} alt={label} /><figcaption>{label}</figcaption></figure>

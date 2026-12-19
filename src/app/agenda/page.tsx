@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { completeReminder, createReminder, deleteReminder, updateReminder } from "@/actions/reminder";
 import { DeleteButton } from "@/components/delete-button";
+import { DateField } from "@/components/date-field";
 import { requireUserId } from "@/lib/account";
 import { calendarDate, isRecurrence, pendingDates, plusDays, recurrences } from "@/lib/agenda";
 import { agendaMessages } from "@/lib/agenda-messages";
@@ -37,7 +38,7 @@ export default async function Agenda({ searchParams }: {
       <div className="collection-layout">
         <section>
           <form action="/agenda" className="form-grid collection-search">
-            <label>{labels.from}<input type="date" name="from" defaultValue={from ? iso(from) : ""} /></label>
+            <DateField label={labels.from} name="from" defaultValue={from ? iso(from) : ""} locale={locale} close={t.close} />
             <button type="submit" className="secondary">{labels.show}</button>
           </form>
           {reminders.length === 0 && <p className="panel empty">{labels.noTasks}</p>}
@@ -71,7 +72,7 @@ export default async function Agenda({ searchParams }: {
                   <form action={updateReminder.bind(null, reminder.id)} className="form-grid entry-form">
                     <label>{labels.title}<input name="title" defaultValue={reminder.title} maxLength={200} required /></label>
                     <label>{labels.notes}<textarea name="notes" defaultValue={reminder.notes ?? ""} maxLength={5000} /></label>
-                    <label>{labels.date}<input name="startOn" type="date" defaultValue={iso(reminder.startOn)} readOnly={locked} required /></label>
+                    <DateField label={labels.date} name="startOn" defaultValue={iso(reminder.startOn)} readOnly={locked} required locale={locale} close={t.close} />
                     <label>{labels.repeat}<select name="recurrence" defaultValue={reminder.recurrence} disabled={locked}>{recurrences.map((value) => <option key={value} value={value}>{labels[value]}</option>)}</select></label>
                     {locked && <><input type="hidden" name="recurrence" value={reminder.recurrence} /><p>{labels.scheduleLocked}</p></>}
                     <button className="primary">{labels.save}</button>
@@ -88,7 +89,7 @@ export default async function Agenda({ searchParams }: {
             <form action={createReminder} className="form-grid">
               <label>{labels.tree}<select name="bonsaiId" defaultValue={params.tree}>{bonsais.map((bonsai) => <option key={bonsai.id} value={bonsai.id}>{bonsai.alias || bonsai.species}</option>)}</select></label>
               <label>{labels.title}<input name="title" maxLength={200} required /></label>
-              <label>{labels.date}<input name="startOn" type="date" defaultValue={iso(today)} required /></label>
+              <DateField label={labels.date} name="startOn" defaultValue={iso(today)} required locale={locale} close={t.close} />
               <label>{labels.repeat}<select name="recurrence">{recurrences.map((value) => <option key={value} value={value}>{labels[value]}</option>)}</select></label>
               <label>{labels.notes}<textarea name="notes" maxLength={5000} /></label>
               <button className="primary">{labels.save}</button>
