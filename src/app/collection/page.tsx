@@ -1,15 +1,13 @@
 import { createBonsai } from "@/actions/bonsai";
-import { logout } from "@/actions/auth";
 import { requireUserId } from "@/lib/account";
 import { getDb } from "@/lib/db";
 import { getMessages } from "@/lib/i18n";
-import { agendaMessages } from "@/lib/agenda-messages";
 import { SpeciesInput } from "@/components/species-input";
 import Link from "next/link";
 
 export default async function Collection({ searchParams }: { searchParams: Promise<{ error?: string; q?: string | string[] }> }) {
   const userId = await requireUserId();
-  const [{ t, locale }, params] = await Promise.all([getMessages(), searchParams]);
+  const [{ t }, params] = await Promise.all([getMessages(), searchParams]);
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 200) : "";
   const search = query.replace(/[\\%_]/g, "\\$&");
   const bonsais = await getDb().bonsai.findMany({
@@ -31,12 +29,9 @@ export default async function Collection({ searchParams }: { searchParams: Promi
 
   return (
     <div className="container">
-      <div className="page-heading">
-        <div><span className="eyebrow">BONSAIS / JOURNAL</span><h1>{t.collection}</h1><p>{t.collectionIntro}</p></div>
-        <div className="heading-actions">
-          <Link href="/agenda">{agendaMessages[locale].agenda}</Link>
-          <form action={logout}><button type="submit" className="secondary">{t.signout}</button></form>
-        </div>
+      <div className="page-heading collection-hero">
+        <div><span className="eyebrow">{t.brand} / {t.history}</span><h1>{t.collection}</h1><p>{t.collectionIntro}</p></div>
+        <a className="primary add-link" href="#add-tree">+ {t.add}</a>
       </div>
       <div className="collection-layout">
         <section>
@@ -49,7 +44,7 @@ export default async function Collection({ searchParams }: { searchParams: Promi
               {bonsais.map((bonsai) => (
                 <article className="panel tree-card" key={bonsai.id}>
                   {bonsai.photos[0] ? <img className="cover" loading="lazy" src={`/api/photos/${bonsai.photos[0].id}`} alt="" />
-                    : <div className="tree-illustration" aria-hidden="true">✳</div>}
+                    : <div className="tree-illustration" aria-hidden="true" />}
                   <h2>{bonsai.alias || bonsai.species}</h2>
                   {bonsai.alias && <p><i>{bonsai.species}</i></p>}
                   {bonsai.notes && <p>{bonsai.notes}</p>}
@@ -59,7 +54,7 @@ export default async function Collection({ searchParams }: { searchParams: Promi
             </div>
           )}
         </section>
-        <section className="panel create-panel">
+        <section className="panel create-panel" id="add-tree" tabIndex={-1}>
           <h2>{t.add}</h2>
           {params.error && <p className="notice error" role="alert">{t.invalid}</p>}
           <form action={createBonsai} className="form-grid">

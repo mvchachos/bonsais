@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { completeReminder, createReminder, deleteReminder, updateReminder, savePreferences } from "@/actions/reminder";
+import { completeReminder, createReminder, deleteReminder, updateReminder } from "@/actions/reminder";
 import { DeleteButton } from "@/components/delete-button";
 import { requireUserId } from "@/lib/account";
 import { calendarDate, isRecurrence, pendingDates, plusDays, recurrences } from "@/lib/agenda";
@@ -15,7 +15,7 @@ export default async function Agenda({ searchParams }: {
   const [{ locale, t }, params, user, bonsais, reminders] = await Promise.all([
     getMessages(),
     searchParams,
-    getDb().user.findUniqueOrThrow({ where: { id: userId }, select: { timezone: true, emailReminders: true } }),
+    getDb().user.findUniqueOrThrow({ where: { id: userId }, select: { timezone: true } }),
     getDb().bonsai.findMany({ where: { userId }, orderBy: { createdAt: "desc" } }),
     getDb().reminder.findMany({
       where: { userId },
@@ -32,8 +32,7 @@ export default async function Agenda({ searchParams }: {
 
   return (
     <div className="container">
-      <Link href="/collection">{labels.back}</Link>
-      <div className="page-heading"><h1>{labels.agenda}</h1></div>
+      <div className="page-heading"><h1>{labels.agenda}</h1><Link href="/profile">{labels.preferences}</Link></div>
       {params.error && <p className="notice error" role="alert">{params.error === "completed" ? labels.scheduleLocked : labels.error}</p>}
       <div className="collection-layout">
         <section>
@@ -95,15 +94,6 @@ export default async function Agenda({ searchParams }: {
               <button className="primary">{labels.save}</button>
             </form>
           ) : <p>{t.empty}</p>}
-          <h2>{labels.preferences}</h2>
-          <form action={savePreferences} className="form-grid">
-            <label>{labels.timezone}<select name="timezone" defaultValue={user.timezone}>
-              {["UTC", ...Intl.supportedValuesOf("timeZone")].map(zone => <option key={zone}>{zone}</option>)}
-            </select></label>
-            <label><input type="checkbox" name="emailReminders" defaultChecked={user.emailReminders} />{labels.enabled}</label>
-            <small>{labels.preferenceHint}</small>
-            <button className="primary">{labels.save}</button>
-          </form>
         </section>
       </div>
     </div>

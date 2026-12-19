@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { auth } from "@/auth";
+import { logout } from "@/actions/auth";
+import { agendaMessages } from "@/lib/agenda-messages";
 import { getMessages, locales, localeNames, type Locale } from "@/lib/i18n";
 import { changeLocale } from "@/actions/locale";
 import "./style.css";
@@ -13,13 +17,24 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const { locale, t } = await getMessages();
+  const [{ locale, t }, session] = await Promise.all([getMessages(), auth()]);
+  const signedIn = !!session?.user?.id;
 
   return (
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
       <body>
         <header className="topbar">
-          <a className="brand" href="/"><span className="brand-mark">✳</span> {t.brand}</a>
+          <Link className="brand" href="/">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <circle cx="20" cy="20" r="20" fill="var(--blue)" />
+              <path fill="currentColor" d="M8 26h24l-4 6H12zm9-1 3-5-7-2H6q1-7 9-6 3-8 12-4l5 5H21l-3 3 5 2q7-6 12 3H24l-1 4z" />
+            </svg>
+            {t.brand}
+          </Link>
+          {signedIn && <nav className="main-nav">
+            <Link href="/collection">{t.collection}</Link>
+            <Link href="/agenda">{agendaMessages[locale].agenda}</Link>
+          </nav>}
           <button className="language-trigger" popoverTarget="languages" aria-label={`${t.language}: ${localeNames[locale]}`}>
             {flags[locale]}
           </button>
@@ -31,6 +46,21 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               </button>
             ))}
           </form>
+          {signedIn && <>
+            <Link className="account-link" href="/profile" aria-label={t.profile} title={t.profile}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="7" r="4" /><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" />
+              </svg>
+            </Link>
+            <form action={logout}>
+              <button className="logout" title={t.signout} aria-label={t.signout}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M10 3H4v18h6M9 12h12m-5-5 5 5-5 5" />
+                </svg>
+                <span>{t.signout}</span>
+              </button>
+            </form>
+          </>}
         </header>
         <main>{children}</main>
       </body>

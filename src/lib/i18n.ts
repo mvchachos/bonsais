@@ -7,6 +7,9 @@ export const localeNames: Record<Locale, string> = {
 };
 
 const en = {
+  profile: "My account", displayName: "Display name", saved: "Settings saved.",
+  currentPassword: "Current password", newPassword: "New password (12+ characters)", changePassword: "Change password",
+  passwordError: "Check your current password and make sure the new passwords match (12+ characters, up to 72 bytes), or try again later.",
   photos: "Photos", compare: "Compare two photos", cover: "Set cover", upload: "Upload",
   limits: "Up to 8 JPEG, PNG or WebP images, 20 MB each. Images over 4 MB are resized.",
   uploadError: "Upload stopped. Check the gallery and retry only the missing photos.",
@@ -46,6 +49,9 @@ type Messages = { [K in keyof typeof en]: string };
 const messages: Record<Locale, Messages> = {
   en,
   es: {
+    profile: "Mi cuenta", displayName: "Nombre visible", saved: "Ajustes guardados.",
+    currentPassword: "Contraseña actual", newPassword: "Nueva contraseña (mínimo 12 caracteres)", changePassword: "Cambiar contraseña",
+    passwordError: "Revisa tu contraseña actual y comprueba que las nuevas coinciden (mínimo 12 caracteres, máximo 72 bytes), o inténtalo más tarde.",
     photos: "Fotos", compare: "Comparar dos fotos", cover: "Usar como portada", upload: "Subir",
     limits: "Hasta 8 imágenes JPEG, PNG o WebP de 20 MB cada una. Se reducen las de más de 4 MB.",
     uploadError: "Subida interrumpida. Revisa la galería y vuelve a subir solo las fotos que falten.",
@@ -80,6 +86,9 @@ const messages: Record<Locale, Messages> = {
     formError: "Revisa los datos del formulario e inténtalo de nuevo.",
   },
   zh: {
+    profile: "我的账户", displayName: "显示名称", saved: "设置已保存。",
+    currentPassword: "当前密码", newPassword: "新密码（至少 12 个字符）", changePassword: "更改密码",
+    passwordError: "请检查当前密码并确认新密码一致（至少 12 个字符，最多 72 字节），或稍后重试。",
     photos: "照片", compare: "比较两张照片", cover: "设为封面", upload: "上传",
     limits: "最多 8 张 JPEG、PNG 或 WebP，每张 20 MB。超过 4 MB 将缩小。",
     uploadError: "上传中断。请检查相册并仅重试缺失的照片。",
@@ -114,6 +123,9 @@ const messages: Record<Locale, Messages> = {
     formError: "请检查表单后重试。",
   },
   hi: {
+    profile: "मेरा खाता", displayName: "प्रदर्शित नाम", saved: "सेटिंग सहेजी गईं।",
+    currentPassword: "वर्तमान पासवर्ड", newPassword: "नया पासवर्ड (कम से कम 12 अक्षर)", changePassword: "पासवर्ड बदलें",
+    passwordError: "वर्तमान पासवर्ड जांचें और सुनिश्चित करें कि नए पासवर्ड मेल खाते हैं (न्यूनतम 12 अक्षर, अधिकतम 72 बाइट), या बाद में प्रयास करें।",
     photos: "तस्वीरें", compare: "दो तस्वीरों की तुलना करें", cover: "कवर बनाएं", upload: "अपलोड करें",
     limits: "अधिकतम 8 JPEG, PNG या WebP, प्रत्येक 20 MB तक। 4 MB से बड़ी तस्वीरें छोटी की जाएंगी।",
     uploadError: "अपलोड रुका। गैलरी देखें और केवल छूटी तस्वीरें फिर अपलोड करें।",
@@ -148,6 +160,9 @@ const messages: Record<Locale, Messages> = {
     formError: "कृपया जानकारी जांचें और फिर प्रयास करें।",
   },
   ar: {
+    profile: "حسابي", displayName: "الاسم المعروض", saved: "تم حفظ الإعدادات.",
+    currentPassword: "كلمة المرور الحالية", newPassword: "كلمة المرور الجديدة (12 حرفًا على الأقل)", changePassword: "تغيير كلمة المرور",
+    passwordError: "تحقق من كلمة المرور الحالية وتطابق الكلمتين الجديدتين (12 حرفًا على الأقل و72 بايت كحد أقصى)، أو حاول لاحقًا.",
     photos: "الصور", compare: "مقارنة صورتين", cover: "تعيين كغلاف", upload: "رفع",
     limits: "حتى 8 صور JPEG أو PNG أو WebP بحد 20 ميغابايت لكل منها. تصغّر الصور فوق 4 ميغابايت.",
     uploadError: "توقف الرفع. تحقق من المعرض وأعد رفع الصور الناقصة فقط.",
@@ -182,6 +197,9 @@ const messages: Record<Locale, Messages> = {
     formError: "تحقق من البيانات وحاول مجددًا.",
   },
   pt: {
+    profile: "A minha conta", displayName: "Nome a apresentar", saved: "Definições guardadas.",
+    currentPassword: "Palavra-passe atual", newPassword: "Nova palavra-passe (mínimo de 12 caracteres)", changePassword: "Alterar palavra-passe",
+    passwordError: "Verifique a palavra-passe atual e se as novas coincidem (mínimo de 12 caracteres, máximo de 72 bytes) ou tente mais tarde.",
     photos: "Fotografias", compare: "Comparar duas fotografias", cover: "Usar como capa", upload: "Carregar",
     limits: "Até 8 imagens JPEG, PNG ou WebP de 20 MB cada. As superiores a 4 MB são reduzidas.",
     uploadError: "Carregamento interrompido. Consulte a galeria e repita apenas as fotografias em falta.",

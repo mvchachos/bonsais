@@ -4,23 +4,10 @@ import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { requireUserId } from "@/lib/account";
 import { calendarDate, isOccurrence, isRecurrence } from "@/lib/agenda";
-import { getLocale } from "@/lib/i18n";
 import { getDb } from "@/lib/db";
 import { dateOnly, kinds } from "@/lib/form-data";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export async function savePreferences(form: FormData) {
-  const id = await requireUserId();
-  const timezone = String(form.get("timezone") ?? "");
-  if (timezone !== "UTC" && !Intl.supportedValuesOf("timeZone").includes(timezone)) redirect("/agenda?error=invalid");
-
-  await getDb().user.update({
-    where: { id }, data: { timezone, locale: await getLocale(), emailReminders: form.get("emailReminders") === "on" },
-  });
-  revalidatePath("/agenda");
-  redirect("/agenda");
-}
 
 export async function createReminder(form: FormData) {
   const userId = await requireUserId();

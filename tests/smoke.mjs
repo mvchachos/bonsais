@@ -70,6 +70,11 @@ const second = new Client();
 const firstEmail = `first-${identifier}@example.invalid`;
 await signupAndLogin(first, firstEmail);
 await signupAndLogin(second, `second-${identifier}@example.invalid`);
+assert.equal((await new Client().request("/profile")).status, 307);
+const profile = await first.submit("/profile", "timezone", { displayName: "Test gardener", timezone: "Europe/Madrid" });
+assert.match(profile.headers.get("location") ?? "", /\/profile\?saved=1/);
+assert.match(await (await first.request("/profile")).text(), /Test gardener/);
+assert.doesNotMatch(await (await second.request("/profile")).text(), /Test gardener/);
 
 const created = await first.submit("/collection", "species", {
   species: `Acer-${identifier}`, alias: "Private test tree", acquired: "", notes: "",
@@ -188,7 +193,7 @@ try {
       assert.equal(emails.length, 0);
       assert.ok(deleted.includes(`test/${photoId}`));
       assert.ok(!deleted.includes(stored.rows[0].pathname));
-      const prefs = await first.submit("/agenda", "timezone", { timezone: "UTC", emailReminders: "on" });
+      const prefs = await first.submit("/profile", "timezone", { timezone: "UTC", emailReminders: "on" });
       assert.equal(prefs.status, 303);
       assert.equal((await run()).status, 500);
       const runs = await Promise.all([run(), run()]);
@@ -207,7 +212,7 @@ try {
       assert.equal(emails.length, 3);
       assert.equal(emails[2].from, sender);
       assert.ok(emails[2].text.includes(`${base}/reset-password?token=`));
-      assert.equal((await first.submit("/agenda", "timezone", { timezone: "UTC" })).status, 303);
+      assert.equal((await first.submit("/profile", "timezone", { timezone: "UTC" })).status, 303);
     } finally {
       server.close();
     }
@@ -223,8 +228,17 @@ try {
   assert.equal((await first.request("/collection")).status, 307);
   const replay = await first.submit(path, "confirmPassword", { token, password: newPassword, confirmPassword: newPassword });
   assert.match(replay.headers.get("location") ?? "", /\/reset-password\?error=invalid/);
-  const relogin = await new Client().submit("/login", "password", { email: firstEmail, password: newPassword });
+  const owner = new Client();
+  const relogin = await owner.submit("/login", "password", { email: firstEmail, password: newPassword });
   assert.match(relogin.headers.get("location") ?? "", /\/collection/);
+  const change = { password, confirmPassword: password };
+  const rejected = await owner.submit("/profile", "currentPassword", { ...change, currentPassword: "incorrect" });
+  assert.match(rejected.headers.get("location") ?? "", /\/profile\?error=password/);
+  const changed = await owner.submit("/profile", "currentPassword", { ...change, currentPassword: newPassword });
+  assert.match(changed.headers.get("location") ?? "", /\/login\?reset=1/);
+  assert.equal((await owner.request("/profile")).status, 307);
+  const afterChange = await owner.submit("/login", "password", { email: firstEmail, password });
+  assert.match(afterChange.headers.get("location") ?? "", /\/collection/);
 } finally {
   await database.end();
 }

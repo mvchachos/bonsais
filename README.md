@@ -16,8 +16,9 @@ cover. The latest photo is the default cover. Deleting an entry keeps its photos
 
 Agenda supports one-off, daily, weekly, monthly and yearly reminders. Each
 occurrence can create a journal entry on completion. After the first completion
-the schedule is locked to preserve history. Set your time zone and opt in to
-daily email in Agenda. The default is UTC with emails off.
+the schedule is locked to preserve history. Open My account from the user icon
+to set your display name, time zone and daily email preferences (UTC and off
+by default). Changing your password signs you out of all sessions.
 
 ## Local development
 
