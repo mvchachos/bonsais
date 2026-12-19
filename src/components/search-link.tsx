@@ -1,5 +1,18 @@
 "use client";
 
+import Form from "next/form";
+import { SubmitButton } from "./submit-button";
+
+export function QuickSearch({ label, hint }: { label: string; hint: string }) {
+  return (
+    <Form action="/collection" className="form-grid" role="search"
+      onSubmit={event => event.currentTarget.closest("dialog")?.close()}>
+      <label>{hint}<input name="q" type="search" maxLength={200} /></label>
+      <SubmitButton className="primary">{label}</SubmitButton>
+    </Form>
+  );
+}
+
 export function SearchLink({ label, mobile = false }: { label: string; mobile?: boolean }) {
   return (
     <a href="/collection#search" className={mobile ? "mobile-search" : "account-link desktop-search"}

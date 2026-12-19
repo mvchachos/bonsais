@@ -12,6 +12,8 @@ body { margin: 0; background: var(--yellow); color: var(--ink); font-family: sys
 a { color: #07537b; font-weight: 550; text-underline-offset: .2em; }
 button, input, select, textarea { font: inherit; }
 button, select { cursor: pointer; }
+button[type="submit"]:disabled { cursor: not-allowed; opacity: .65; }
+button[type="submit"][aria-busy="true"] { cursor: progress; }
 :focus-visible { outline: 3px solid #006a9f; outline-offset: 3px; }
 .topbar { min-height: 76px; padding: .85rem max(1.5rem, calc((100% - 1152px) / 2)); border-bottom: 1px solid #12233540; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
 .brand, .main-nav a, .account-link, .logout { display: inline-flex; align-items: center; gap: .55rem; color: var(--ink); text-decoration: none; font-weight: 550; }

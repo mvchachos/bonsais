@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { backupMessages } from "@/lib/backup-messages";
 import { Modal, ModalButton } from "./modal";
+import { SubmitButton } from "./submit-button";
 
 type Job = {
   id: string; status: "uploading" | "processing" | "done" | "failed" | "conflict";
@@ -132,6 +133,8 @@ export function CollectionBackup({ labels, close }: { labels: typeof backupMessa
   }
 
   async function run(form?: HTMLFormElement) {
+    if (disabled) return;
+
     setBusy(true);
     setStatus(labels.busy);
     try {
@@ -169,7 +172,7 @@ export function CollectionBackup({ labels, close }: { labels: typeof backupMessa
               <option value="overwrite">{labels.overwrite}</option>
             </select>
           </label>}
-          <button type="submit" className="primary" disabled={disabled}>{labels.restore}</button>
+          <SubmitButton className="primary" disabled={disabled}>{labels.restore}</SubmitButton>
           <div role="status">
             {status && <p>{status}</p>}
             {job?.status === "uploading" && <p>{busy ? labels.uploading : labels.resume} {job.received} / {job.total}</p>}

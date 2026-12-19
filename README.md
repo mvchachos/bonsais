@@ -29,6 +29,8 @@ Add and edit actions open dialogs; deletion has a
 separate confirmation. Dialogs block interaction with the page until dismissed. Use the close button
 or Escape to return to the previous screen. Date fields support keyboard
 entry and a localized calendar with month and year selectors.
+Each form disables its submit buttons while its request is pending. Other
+forms remain available, and invalid input can be corrected and resubmitted.
 
 Upload up to eight JPEG, PNG or WebP photos (20 MB each) per selection. The
 browser resizes images over 4 MB before sending them individually. Photos can

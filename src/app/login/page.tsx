@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/submit-button";
 import { login } from "@/actions/auth";
 import { LanguageTrigger } from "@/components/language-trigger";
 import { getMessages } from "@/lib/i18n";
@@ -62,7 +63,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <form action={login} className="form-grid">
           <label>{t.email}<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
           <label>{t.password}<input name="password" type="password" autoComplete="current-password" required /></label>
-          <button className="primary" type="submit">{t.login}</button>
+          <SubmitButton className="primary">{t.login}</SubmitButton>
         </form>
         <p><Link href="/forgot-password">{t.forgot}</Link></p>
         <p>{t.noAccount} <Link href="/signup">{t.signup}</Link></p>

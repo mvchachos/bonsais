@@ -8,6 +8,7 @@ import { maxPhotoBytes, photoTypes } from "@/lib/photo";
 import type { getMessages, Locale } from "@/lib/i18n";
 import { DateField } from "./date-field";
 import { Modal } from "./modal";
+import { SubmitButton } from "./submit-button";
 
 async function prepare(file: File): Promise<Blob> {
   if (file.size <= maxPhotoBytes) return file;
@@ -169,7 +170,7 @@ export function PhotoForm({ tree, t, action, children }: {
       <label>{t.photos}<input type="file" name="photo" accept={photoTypes.join(",")} multiple required={!action} />
         <small>{t.limits}</small>
       </label>
-      <button className="primary" disabled={!!progress}>{action ? t.save : t.upload} {progress}</button>
+      <SubmitButton className="primary" disabled={!!progress}>{action ? t.save : t.upload} {progress}</SubmitButton>
       {error && <p role="alert" className="notice error">{error}</p>}
     </form>
   );
@@ -202,7 +203,7 @@ export function Gallery({ tree, today, entries, photos, t, locale }: {
             <label><input type="checkbox" checked={ids.includes(id)} disabled={selected.length === 2 && !ids.includes(id)}
               onChange={(e) => setIds(e.target.checked ? [...ids, id] : ids.filter((key) => key !== id))} /> {label}</label>
             <div className="record-actions">
-              {!cover && <form action={changePhoto.bind(null, tree, id, "cover")}><button className="secondary">{t.cover}</button></form>}
+              {!cover && <form action={changePhoto.bind(null, tree, id, "cover")}><SubmitButton className="secondary">{t.cover}</SubmitButton></form>}
               <form action={changePhoto.bind(null, tree, id, "delete")}>
                 <DeleteButton label={t.delete} subject={`${t.photos} · ${label}`} close={t.close} confirmMessage={t.confirmDelete} />
               </form>

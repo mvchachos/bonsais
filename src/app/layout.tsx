@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { logout } from "@/actions/auth";
-import { SearchLink } from "@/components/search-link";
+import { QuickSearch, SearchLink } from "@/components/search-link";
+import { SubmitButton } from "@/components/submit-button";
 import { Modal } from "@/components/modal";
 import "react-day-picker/style.css";
 import { agendaMessages } from "@/lib/agenda-messages";
@@ -51,28 +52,25 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               </svg>
             </Link>
             <form action={logout}>
-              <button className="logout" title={t.signout} aria-label={t.signout}>
+              <SubmitButton className="logout" title={t.signout} aria-label={t.signout}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M10 3H4v18h6M9 12h12m-5-5 5 5-5 5" />
                 </svg>
                 <span>{t.signout}</span>
-              </button>
+              </SubmitButton>
             </form>
           </>}
         </header>
         {signedIn && <Modal id="quick-search" title={t.search} close={t.close}>
-          <form action="/collection" className="form-grid" role="search">
-            <label>{t.searchCollection}<input name="q" type="search" maxLength={200} /></label>
-            <button type="submit" className="primary">{t.search}</button>
-          </form>
+          <QuickSearch label={t.search} hint={t.searchCollection} />
         </Modal>}
         <Modal key={locale} id="languages" title={t.language} close={t.close}>
           <form action={changeLocale} className="language-form">
             {locales.map(item => (
-              <button key={item} name="locale" value={item} lang={item} aria-current={item === locale}
-                type="submit" disabled={item === locale}>
+              <SubmitButton key={item} name="locale" value={item} lang={item} aria-current={item === locale}
+                disabled={item === locale}>
                 <span aria-hidden="true">{flags[item]}</span> {localeNames[item]}
-              </button>
+              </SubmitButton>
             ))}
           </form>
         </Modal>

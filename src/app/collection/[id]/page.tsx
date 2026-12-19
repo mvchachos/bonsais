@@ -6,6 +6,7 @@ import { ActionIcon } from "@/components/action-icon";
 import { DateField } from "@/components/date-field";
 import { Modal, ModalButton } from "@/components/modal";
 import { ReminderForm } from "@/components/reminder-form";
+import { SubmitButton } from "@/components/submit-button";
 import { requireUserId } from "@/lib/account";
 import { getDb } from "@/lib/db";
 import { kinds, origins } from "@/lib/form-data";
@@ -134,7 +135,7 @@ export default async function BonsaiDetail({ params, searchParams }: {
                 {entry && <Modal id={`edit-${entry.id}`} title={t.editEntry} close={t.close}>
                   <form action={saveEntry.bind(null, id, entry.id)} className="form-grid">
                     {entryFields(entry)}
-                    <button className="primary">{t.save}</button>
+                    <SubmitButton className="primary">{t.save}</SubmitButton>
                   </form>
                 </Modal>}
               </article>
@@ -162,7 +163,7 @@ export default async function BonsaiDetail({ params, searchParams }: {
             <DateField name="acquired" label={t.acquired} defaultValue={bonsai.acquiredOn?.toISOString().slice(0, 10)} locale={locale} close={t.close} />
             <label>{t.price}<input name="price" type="number" step="0.01" min="0" max="9999999999.99" defaultValue={bonsai.price?.toString() ?? ""} /></label>
             <label>{t.notes}<textarea name="notes" defaultValue={bonsai.notes ?? ""} maxLength={5000} rows={3} /></label>
-            <button className="primary">{t.save}</button>
+            <SubmitButton className="primary">{t.save}</SubmitButton>
           </form>
       </Modal>
     </PhotoViewer>

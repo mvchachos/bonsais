@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/submit-button";
 import { requestPasswordReset } from "@/actions/auth";
 import { getMessages } from "@/lib/i18n";
 
@@ -15,7 +16,7 @@ export default async function ForgotPassword({ searchParams }: { searchParams: P
         {params.error && <p className="notice error" role="alert">{t.resetError}</p>}
         <form action={requestPasswordReset} className="form-grid">
           <label>{t.email}<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
-          <button className="primary" type="submit">{t.resetSend}</button>
+          <SubmitButton className="primary">{t.resetSend}</SubmitButton>
         </form>
         <p><Link href="/login">{t.login}</Link></p>
       </section>

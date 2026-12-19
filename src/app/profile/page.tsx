@@ -3,6 +3,7 @@ import { logout } from "@/actions/auth";
 import { Modal, ModalButton } from "@/components/modal";
 import { ActionIcon } from "@/components/action-icon";
 import { CollectionBackup } from "@/components/collection-backup";
+import { SubmitButton } from "@/components/submit-button";
 import { requireUserId } from "@/lib/account";
 import { agendaMessages } from "@/lib/agenda-messages";
 import { backupMessages } from "@/lib/backup-messages";
@@ -35,7 +36,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
         <div className="tree-actions section-gap">
           <CollectionBackup labels={backupMessages[locale]} close={t.close} />
           <ModalButton className="secondary" target="change-password">{t.changePassword}</ModalButton>
-          <form action={logout}><button className="secondary">{t.signout}</button></form>
+          <form action={logout}><SubmitButton className="secondary">{t.signout}</SubmitButton></form>
         </div>
         <Modal id="edit-profile" title={t.editProfile} close={t.close}>
           <form action={savePreferences} className="form-grid">
@@ -45,7 +46,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
             </select></label>
             <label className="check"><input type="checkbox" name="emailReminders" defaultChecked={user.emailReminders} />{labels.enabled}</label>
             <small>{labels.preferenceHint}</small>
-            <button className="primary">{t.save}</button>
+            <SubmitButton className="primary">{t.save}</SubmitButton>
           </form>
         </Modal>
         <Modal id="change-password" title={t.changePassword} close={t.close}>
@@ -53,7 +54,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
             <label>{t.currentPassword}<input name="currentPassword" type="password" autoComplete="current-password" required /></label>
             <label>{t.newPassword}<input name="password" type="password" autoComplete="new-password" minLength={12} required /></label>
             <label>{t.confirmPassword}<input name="confirmPassword" type="password" autoComplete="new-password" minLength={12} required /></label>
-            <button className="primary">{t.changePassword}</button>
+            <SubmitButton className="primary">{t.changePassword}</SubmitButton>
           </form>
         </Modal>
       </section>

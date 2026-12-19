@@ -7,6 +7,8 @@ import { ActionIcon } from "@/components/action-icon";
 import { DateField } from "@/components/date-field";
 import { Modal, ModalButton } from "@/components/modal";
 import Link from "next/link";
+import Form from "next/form";
+import { SubmitButton } from "@/components/submit-button";
 import { kinds, origins } from "@/lib/form-data";
 import { agendaMessages } from "@/lib/agenda-messages";
 
@@ -50,10 +52,10 @@ export default async function Collection({ searchParams }: { searchParams: Promi
       {params.error && <p className="notice error" role="alert">{t.invalid}</p>}
       <div className={query ? "search-results" : undefined}>
         <section>
-          <form action="/collection" className="form-grid collection-search" role="search">
+          <Form action="/collection" className="form-grid collection-search" role="search" key={query}>
             <label>{t.searchCollection}<input id="search" name="q" type="search" defaultValue={query} maxLength={200} /></label>
-            <button type="submit" className="secondary">{t.search}</button>
-          </form>
+            <SubmitButton className="secondary">{t.search}</SubmitButton>
+          </Form>
           {bonsais.length === 0 ? <p className="panel empty">{query ? t.noSearchResults : t.empty}</p> : (
             <div className="card-grid">
               {bonsais.map((bonsai) => (
@@ -83,7 +85,7 @@ export default async function Collection({ searchParams }: { searchParams: Promi
             <label>{t.alias}<input name="alias" maxLength={200} /></label>
             <DateField name="acquired" label={t.acquired} locale={locale} close={t.close} />
             <label>{t.notes}<textarea name="notes" maxLength={5000} rows={3} /></label>
-            <button className="primary" type="submit">{t.save}</button>
+            <SubmitButton className="primary">{t.save}</SubmitButton>
           </form>
         </Modal>
       </div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/submit-button";
 import { resetPassword } from "@/actions/auth";
 import { getMessages } from "@/lib/i18n";
 
@@ -16,7 +17,7 @@ export default async function ResetPassword({ searchParams }: { searchParams: Pr
           <input type="hidden" name="token" value={params.token} />
           <label>{t.password}<input name="password" type="password" autoComplete="new-password" minLength={12} required /></label>
           <label>{t.confirmPassword}<input name="confirmPassword" type="password" autoComplete="new-password" minLength={12} required /></label>
-          <button className="primary" type="submit">{t.save}</button>
+          <SubmitButton className="primary">{t.save}</SubmitButton>
         </form>}
         <p><Link href="/forgot-password">{t.resetSend}</Link></p>
       </section>
