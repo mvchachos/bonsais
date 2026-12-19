@@ -5,13 +5,14 @@ import { DeleteButton } from "@/components/delete-button";
 import { ActionIcon } from "@/components/action-icon";
 import { DateField } from "@/components/date-field";
 import { Modal, ModalButton } from "@/components/modal";
+import { ReminderForm } from "@/components/reminder-form";
 import { requireUserId } from "@/lib/account";
 import { getDb } from "@/lib/db";
 import { kinds, origins } from "@/lib/form-data";
 import { getMessages } from "@/lib/i18n";
 import { Gallery, PhotoForm, PhotoLink, PhotoViewer } from "@/components/gallery";
 import { agendaMessages } from "@/lib/agenda-messages";
-import { calendarDate, pendingDates, isRecurrence, plusDays } from "@/lib/agenda";
+import { calendarDate, pendingDates, isRecurrence } from "@/lib/agenda";
 
 export default async function BonsaiDetail({ params, searchParams }: {
   params: Promise<{ id: string }>;
@@ -36,6 +37,7 @@ export default async function BonsaiDetail({ params, searchParams }: {
   if (!bonsai) notFound();
 
   const name = bonsai.alias || bonsai.species;
+  const labels = agendaMessages[locale];
   const cover = bonsai.photos.find(photo => photo.cover) ?? bonsai.photos[0];
   const formatDate = (date: Date) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(date);
   const day = calendarDate(bonsai.user.timezone);
@@ -48,9 +50,10 @@ export default async function BonsaiDetail({ params, searchParams }: {
     ...Array.from(dailyPhotos.values(), photos => ({ date: photos[0].takenOn, entry: null, photos })),
   ].sort((a, b) => b.date.getTime() - a.date.getTime()
     || (b.entry ?? b.photos[0]).createdAt.getTime() - (a.entry ?? a.photos[0]).createdAt.getTime());
+  const lastCalendarDay = new Date("9999-12-31");
   const upcoming = bonsai.reminders.flatMap((task) => {
     if (!isRecurrence(task.recurrence)) throw new Error("Invalid recurrence");
-    const { dates } = pendingDates(task.startOn, task.recurrence, task.completions.map(c => c.dueOn), plusDays(day, 7), 1);
+    const { dates } = pendingDates(task.startOn, task.recurrence, task.completions.map(c => c.dueOn), lastCalendarDay, 1, day);
 
     return dates.map(date => ({ date, task }));
   }).sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -84,9 +87,10 @@ export default async function BonsaiDetail({ params, searchParams }: {
           <div className="tree-actions">
             <ModalButton className="primary" target="new-entry"><ActionIcon name="add" />{t.newEntry}</ModalButton>
             <ModalButton className="secondary icon-button" target="add-photo" label={t.addPhoto}><ActionIcon name="camera" /></ModalButton>
+            <ModalButton className="secondary icon-button" target="add-reminder" label={labels.add}><ActionIcon name="calendar" /></ModalButton>
             <ModalButton className="secondary icon-button" target="edit-tree" label={t.edit}><ActionIcon name="edit" /></ModalButton>
             <form action={deleteBonsai.bind(null, id)}>
-              <DeleteButton label={t.delete} subject={`${agendaMessages[locale].tree} · ${name}`} confirmMessage={t.confirmDelete} close={t.close} />
+              <DeleteButton label={t.delete} subject={`${labels.tree} · ${name}`} confirmMessage={t.confirmDelete} close={t.close} />
             </form>
           </div>
         </div>
@@ -94,12 +98,12 @@ export default async function BonsaiDetail({ params, searchParams }: {
       {bonsai.notes && <p className="tree-notes">{bonsai.notes}</p>}
       {query.error && <p className="notice error" role="alert">{t.formError}</p>}
       <div className="collection-layout">
-        {upcoming.length > 0 && <aside className="panel tree-agenda">
-          <h2><Link href={`/agenda?tree=${id}`}>{agendaMessages[locale].agenda}</Link></h2>
+        {upcoming.length > 0 && <aside className="tree-agenda" aria-label={labels.agenda}>
+          <h2><Link href={`/agenda?tree=${id}`}>{labels.agenda}</Link></h2>
           {upcoming.map(({ date, task }) => (
             <a key={task.id} href={`/agenda#task-${task.id}`}>
-              <time className={date < day ? "overdue" : undefined} dateTime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time>
-              {task.title}
+              <time dateTime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time>
+              <span>{task.title}</span>
             </a>
           ))}
         </aside>}
@@ -142,6 +146,11 @@ export default async function BonsaiDetail({ params, searchParams }: {
           id: entry.id, label: `${formatDate(entry.performedOn)} · ${t[kinds.find(k => k === entry.kind) ?? "other"]} · ${entry.notes?.slice(0, 40) ?? ""}`,
         }))}
         photos={gallery} />
+      <Modal id="add-reminder" title={labels.add} close={t.close} key={`reminder-${bonsai.reminders.length}-${query.error}`}>
+        <ReminderForm treeId={id} locale={locale} today={today} close={t.close}>
+          <strong>{labels.tree} · {name}</strong>
+        </ReminderForm>
+      </Modal>
       <Modal id="new-entry" title={t.newEntry} close={t.close} key={`entry-${bonsai.entries.length}-${query.error}`}>
         <PhotoForm tree={id} t={t} action={saveEntry.bind(null, id, null)}>{entryFields()}</PhotoForm>
       </Modal>

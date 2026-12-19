@@ -91,7 +91,8 @@ const detailPath = collection.match(/href="(\/collection\/[0-9a-f-]{36})"/)?.[1]
 assert.ok(detailPath, "Created bonsai detail link was not found");
 assert.equal((await second.request(detailPath)).status, 404);
 const ownerDetail = await (await first.request(detailPath)).text();
-assert.doesNotMatch(ownerDetail, /class="panel tree-agenda"|href="#(?:journal|photos)"|aria-controls="photos"/);
+assert.doesNotMatch(ownerDetail, /class="tree-agenda"|href="#(?:journal|photos)"|aria-controls="photos"/);
+assert.match(ownerDetail, /aria-controls="add-reminder"/);
 const forbiddenUpdate = await second.submit(detailPath, "species", {
   species: "Unauthorized", alias: "", origin: "", acquired: "", price: "", notes: "",
 }, ownerDetail);
@@ -153,10 +154,19 @@ try {
 
   const today = new Date().toISOString().slice(0, 10);
   const reminder = { bonsaiId, title: "Trim branches", recurrence: "daily", startOn: today, notes: "Test notes" };
+  const future = { title: "Winter inspection", recurrence: "once", startOn: "2099-12-19" };
+  assert.equal((await second.submit(detailPath, "title", future, ownerDetail)).status, 404);
+  const added = await first.submit(detailPath, "title", future, ownerDetail);
+  assert.equal(added.status, 303);
+  assert.ok(added.headers.get("location")?.endsWith(detailPath));
+  assert.match(await (await first.request(detailPath)).text(), /<aside[^>]*>.*2099-12-19.*Winter inspection.*<\/aside>/s);
   const agenda = await (await first.request("/agenda")).text();
+  assert.doesNotMatch(agenda, />Email reminders<\/a>/);
   assert.equal((await second.submit("/agenda", "bonsaiId", reminder, agenda)).status, 404);
   assert.equal((await first.submit("/agenda", "bonsaiId", reminder, agenda)).status, 303);
-  assert.match(await (await first.request(detailPath)).text(), /<aside[^>]*>.*Trim branches.*<\/aside>/s);
+  const treeAgenda = (await (await first.request(detailPath)).text()).match(/<aside[^>]*>[\s\S]*?<\/aside>/)?.[0] ?? "";
+  assert.match(treeAgenda, /Trim branches.*Winter inspection/s);
+  assert.equal(treeAgenda.match(/Trim branches/g)?.length, 1);
   const pending = await (await first.request("/agenda")).text();
   assert.match(pending, /Trim branches/);
   for (const term of ["branches", "notes"]) {
@@ -172,6 +182,9 @@ try {
   assert.equal(work.rowCount, 1);
   const updated = await (await first.request("/agenda")).text();
   assert.match(updated.replaceAll("<!-- -->", ""), /Completed: 1/);
+  const afterCompletion = (await (await first.request(detailPath)).text()).match(/<aside[^>]*>[\s\S]*?<\/aside>/)?.[0] ?? "";
+  const tomorrow = new Date(Date.parse(today) + 86_400_000).toISOString().slice(0, 10);
+  assert.match(afterCompletion, new RegExp(`datetime="${tomorrow}".*Trim branches`, "is"));
   await database.query('DELETE FROM "Photo" WHERE id = $1', [photoId]);
   assert.equal((await database.query('SELECT 1 FROM "BlobCleanup" WHERE pathname = $1', [`test/${photoId}`])).rowCount, 1);
 

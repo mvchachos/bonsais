@@ -9,15 +9,18 @@ import { dateOnly, kinds } from "@/lib/form-data";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function createReminder(form: FormData) {
+export async function createReminder(treeId: string | null, form: FormData) {
   const userId = await requireUserId();
-  const bonsaiId = String(form.get("bonsaiId") ?? "");
+  const bonsaiId = treeId ?? String(form.get("bonsaiId") ?? "");
+  if (!uuid.test(bonsaiId)) redirect("/agenda?error=invalid");
+
+  const destination = treeId ? `/collection/${bonsaiId}` : "/agenda";
   const title = String(form.get("title") ?? "").trim();
   const notes = String(form.get("notes") ?? "").trim();
   const startOn = dateOnly(String(form.get("startOn") ?? ""));
   const recurrence = String(form.get("recurrence") ?? "");
-  if (!uuid.test(bonsaiId) || !title || title.length > 200 || notes.length > 5000 ||
-      !startOn || !isRecurrence(recurrence)) redirect("/agenda?error=invalid");
+  if (!title || title.length > 200 || notes.length > 5000 ||
+      !startOn || !isRecurrence(recurrence)) redirect(`${destination}?error=invalid`);
 
   const bonsai = await getDb().bonsai.findFirst({ where: { id: bonsaiId, userId }, select: { id: true } });
   if (!bonsai) notFound();
@@ -26,7 +29,8 @@ export async function createReminder(form: FormData) {
     data: { userId, bonsaiId, title, notes: notes || null, startOn, recurrence },
   });
   revalidatePath("/agenda");
-  redirect("/agenda");
+  revalidatePath(`/collection/${bonsaiId}`);
+  redirect(destination);
 }
 
 export async function updateReminder(id: string, form: FormData) {
@@ -53,6 +57,7 @@ export async function updateReminder(id: string, form: FormData) {
   if (outcome === "missing") notFound();
   if (outcome === "completed") redirect("/agenda?error=completed");
   revalidatePath("/agenda");
+  revalidatePath("/collection/[id]", "page");
   redirect("/agenda");
 }
 
@@ -63,6 +68,7 @@ export async function deleteReminder(id: string) {
   const result = await getDb().reminder.deleteMany({ where: { id, userId } });
   if (!result.count) notFound();
   revalidatePath("/agenda");
+  revalidatePath("/collection/[id]", "page");
   redirect("/agenda");
 }
 

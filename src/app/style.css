@@ -296,20 +296,37 @@ button:has(> .action-icon) { display: inline-flex; align-items: center; justify-
 .tree-hero .primary { background: var(--ink); color: white; }
 .tree-hero .primary:hover { background: var(--blue); color: var(--ink); }
 .tree-hero .icon-button { border-radius: 50%; border-color: #12233540; }
-@container (max-width: 20rem) {
+@container (max-width: 26rem) {
   .tree-actions .primary { flex: 1 0 100%; }
 }
 .collection-layout > .panel { border: 1px solid #dfe8eb; }
-@media (min-width: 751px) {
-  .collection-layout:has(.tree-agenda) { grid-template-columns: minmax(0, 1fr) 30%; }
-  .tree-agenda { grid-area: 1 / 2; }
+.tree-agenda {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  overflow-x: auto;
+  padding: .35rem;
+  margin-block: -.35rem -.85rem;
+  font-size: .875rem;
+  scrollbar-width: thin;
 }
-.collection-layout > .tree-agenda { background: #e5f5ff; border-color: #c4e6fd; }
-.tree-agenda h2 { margin-bottom: .75rem; }
-.tree-agenda > a { display: grid; padding-block: .85rem; border-top: 1px solid #bdd8ec; text-decoration: none; color: var(--ink); }
+.tree-agenda h2 { margin: 0; font-size: inherit; }
+.tree-agenda a { color: inherit; }
+.tree-agenda > a {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: .55rem;
+  max-width: min(85%, 26rem);
+  min-height: 44px;
+  padding: .5rem .85rem;
+  background: #ffffff80;
+  border-radius: var(--radius);
+  text-decoration: none;
+}
 .tree-agenda > a:hover { text-decoration: underline; }
-.tree-agenda > a:last-child { padding-bottom: 0; }
-.tree-agenda time { font-size: .85rem; font-weight: 400; }
+.tree-agenda time { flex: none; font-weight: 400; }
+.tree-agenda span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #journal > .record-heading { margin-bottom: 1.5rem; }
 .tree-detail :is(section, article), .agenda-page article { scroll-margin-top: 1rem; }
 .event > p { white-space: pre-wrap; max-width: 72ch; line-height: 1.65; }

@@ -20,7 +20,10 @@ standalone photos by day and keeps attached photos with their entries. Open a
 photo from the cover, journal or gallery to browse the tree's photos by swiping,
 using the arrows or pressing the left and right keys. Escape closes the viewer.
 Open Photos in the journal heading to compare pictures or manage the cover.
-Agenda appears for overdue reminders and those due within seven days.
+Use the calendar button on a tree to add a reminder without leaving its page.
+Above the journal, each active reminder links to its agenda entry and shows
+its next uncompleted date from today onward, in the account's time zone.
+Overdue occurrences remain available in Agenda.
 Add and edit actions open dialogs; deletion has a
 separate confirmation. Dialogs block interaction with the page until dismissed. Use the close button
 or Escape to return to the previous screen. Date fields support keyboard

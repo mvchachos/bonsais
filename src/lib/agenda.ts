@@ -31,7 +31,7 @@ export function pendingDates(
   let from = after > start ? after : start;
 
   while (from <= through) {
-    const batch = occurrencesBetween(start, recurrence, from, through, 128);
+    const batch = occurrencesBetween(start, recurrence, from, through, Math.min(128, done.size + limit + 1));
     for (const date of batch.dates) {
       if (!done.has(date.toISOString().slice(0, 10))) {
         if (dates.length === limit) return { dates, hasMore: true };

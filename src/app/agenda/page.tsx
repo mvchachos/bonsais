@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { completeReminder, createReminder, deleteReminder, updateReminder } from "@/actions/reminder";
+import { completeReminder, deleteReminder, updateReminder } from "@/actions/reminder";
+import { ReminderForm } from "@/components/reminder-form";
 import { DeleteButton } from "@/components/delete-button";
 import { ActionIcon } from "@/components/action-icon";
 import { DateField } from "@/components/date-field";
@@ -37,10 +38,7 @@ export default async function Agenda({ searchParams }: {
     <div className="container agenda-page">
       <div className="page-heading">
         <h1>{labels.agenda}</h1>
-        <div className="tree-actions">
-          <Link href="/profile">{labels.preferences}</Link>
-          <ModalButton className="primary" target="add-reminder"><ActionIcon name="add" />{labels.add}</ModalButton>
-        </div>
+        <ModalButton className="primary" target="add-reminder"><ActionIcon name="add" />{labels.add}</ModalButton>
       </div>
       {params.error && <p className="notice error" role="alert">{params.error === "completed" ? labels.scheduleLocked : labels.error}</p>}
       <div>
@@ -99,14 +97,9 @@ export default async function Agenda({ searchParams }: {
         </section>
         <Modal id="add-reminder" title={labels.add} close={t.close} key={`${reminders.length}-${params.error}-${params.tree}`}>
           {bonsais.length > 0 ? (
-            <form action={createReminder} className="form-grid">
+            <ReminderForm locale={locale} today={iso(today)} close={t.close}>
               <label>{labels.tree}<select name="bonsaiId" defaultValue={params.tree}>{bonsais.map((bonsai) => <option key={bonsai.id} value={bonsai.id}>{bonsai.alias || bonsai.species}</option>)}</select></label>
-              <label>{labels.title}<input name="title" maxLength={200} required /></label>
-              <DateField label={labels.date} name="startOn" defaultValue={iso(today)} required locale={locale} close={t.close} />
-              <label>{labels.repeat}<select name="recurrence">{recurrences.map((value) => <option key={value} value={value}>{labels[value]}</option>)}</select></label>
-              <label>{labels.notes}<textarea name="notes" maxLength={5000} /></label>
-              <button className="primary">{labels.save}</button>
-            </form>
+            </ReminderForm>
           ) : <><p>{t.empty}</p><Link href="/collection">{t.collection}</Link></>}
         </Modal>
       </div>
