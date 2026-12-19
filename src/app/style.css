@@ -112,7 +112,6 @@ input, textarea, .form-grid select:not(.rdp-dropdown) { width: 100%; padding: .7
 .danger:hover { background: #ffebeb; }
 .section-gap { margin-top: 1.5rem; }
 .entry { border-top: 1px solid var(--border); padding: 1rem 0; }
-.entry-form { margin: 1rem 0; }
 .notice { padding: .75rem; background: #e7f5ff; border-radius: var(--radius); }
 .error { background: #ffebeb; color: #861b1b; }
 .container { max-width: 1200px; margin: auto; padding: 3rem 1.5rem; }
@@ -120,7 +119,7 @@ input, textarea, .form-grid select:not(.rdp-dropdown) { width: 100%; padding: .7
 .page-heading p { margin: 0; font-weight: 500; }
 .page-heading > div { min-width: 0; overflow-wrap: anywhere; }
 .profile { max-width: 960px; }
-.profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: start; }
+.profile .check input { width: auto; }
 .form-grid .check, .form-grid label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: .6rem; }
 .form-grid input[type="checkbox"], .photo input { accent-color: var(--ink); min-width: 20px; height: 20px; }
 .form-grid input[type="checkbox"] { width: auto; }
@@ -145,8 +144,6 @@ input, textarea, .form-grid select:not(.rdp-dropdown) { width: 100%; padding: .7
 .tree-illustration { background-color: var(--paper); aspect-ratio: 4/3; }
 .empty { padding: 2rem; text-align: center; font-weight: 700; }
 .empty::before { max-width: 280px; margin: 0 auto 1rem; }
-.entry summary, details summary { cursor: pointer; font-weight: 700; }
-.entry summary::marker, details summary::marker { color: #07537b; }
 .gallery { margin-bottom: 1.5rem; }
 .cover { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
 .photo { display: grid; gap: .6rem; align-content: start; }
@@ -159,14 +156,53 @@ input, textarea, .form-grid select:not(.rdp-dropdown) { width: 100%; padding: .7
 #search, article[id], #photos { scroll-margin-block: 1.5rem; }
 article:target, #search:target { outline: 3px solid #07537b; outline-offset: 3px; }
 .tree-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.action-icon { width: 22px; height: 22px; flex: none; }
+button:has(> .action-icon) { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; }
+.icon-button { width: 46px; height: 46px; padding: 0; flex: none; }
+.danger.icon-button { background: #fff1ef; color: #a82026; }
+.danger.icon-button:hover, .confirm-delete .danger { background: #ab2029; color: white; }
+.record-actions, .record-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.record-heading { justify-content: space-between; }
+.record-heading h2 { margin: 0; }
+.tree-hero {
+  display: grid;
+  grid-template-columns: 38% minmax(0, 1fr);
+  margin: 1rem 0 1.5rem;
+  background: var(--ink);
+  color: white;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 10px 22px #12233524;
+}
+.tree-hero .tree-illustration { aspect-ratio: auto; background-color: #eff8ff; }
+.tree-portrait { position: relative; min-height: 280px; }
+.tree-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tree-portrait span { position: absolute; bottom: 1rem; inset-inline-start: 1rem; padding: .45rem .7rem; color: white; background: #122335de; font: .8rem monospace; }
+.tree-overview { padding: clamp(1.25rem, 3vw, 3rem); overflow-wrap: anywhere; }
+.tree-overview h1 { font-size: clamp(2rem, 4.6vw, 4rem); margin: .7rem 0 .35rem; }
+.tree-overview i { color: #d2e8fa; }
+.tree-stats { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin: 1.4rem 0; }
+.tree-stats a { color: var(--blue); text-underline-offset: .25em; }
+.tree-hero .primary:hover, .tree-hero .secondary:hover { color: var(--ink); background: var(--yellow); }
+.tree-hero .tree-actions { border-top: 1px solid #ffffff38; padding-top: 1.25rem; }
+.tree-detail aside { border-top: 5px solid var(--blue); }
+.tree-detail aside h2:not(:first-child) { border-top: 1px solid var(--border); padding-top: 1.25rem; }
+.tree-detail :is(section, article, #photos), .agenda-page article { scroll-margin-top: 1rem; }
 .tree-detail aside p, .event p { white-space: pre-wrap; }
 .event { position: relative; border-inline-start: 1px solid var(--border); padding-bottom: 2rem; padding-inline-start: 1.5rem; margin-inline-start: .4rem; }
 .event:last-child { padding-bottom: 0; }
 .event::before { content: ""; position: absolute; inset-inline-start: -.4rem; top: .4rem; width: .75rem; height: .75rem; border-radius: 50%; background: var(--blue); }
 .event time { font: .85rem ui-monospace, monospace; color: #435467; }
 .event h3, .event p { margin: .25rem 0 .75rem; }
-.event img { max-width: 100%; margin-inline-end: .5rem; }
-.event summary { color: #07537b; font-size: .875rem; font-weight: 500; padding-block: .5rem; }
+.event img { width: min(45%, 170px); aspect-ratio: 4/3; object-fit: cover; margin-inline-end: .5rem; border-radius: var(--radius); }
+.event .record-actions { margin-top: .75rem; }
+.event::before { box-shadow: 0 0 0 4px #e5f5ff; }
+.event:target, .agenda-page article:target { background: #eef8ff; }
+@media (min-width: 900px) {
+  .event:has(.record-actions) { min-height: 5rem; }
+  .event:has(.record-actions) :is(time, h3) { display: block; padding-inline-end: 7rem; }
+  .event .record-actions { position: absolute; inset-inline-end: 0; top: 0; margin: 0; }
+}
 html:has(dialog:modal) { overflow: hidden; }
 .editor {
   --space: clamp(1rem, 4vw, 2rem);
@@ -266,7 +302,11 @@ html:has(dialog:modal) { overflow: hidden; }
     &::before { content: ""; position: absolute; top: 0; width: 2rem; height: 3px; background: currentColor; }
   }
   .logout span { display: none; }
-  .auth-layout, .collection-layout, .profile-grid { grid-template-columns: minmax(0, 1fr); }
+  .auth-layout, .collection-layout, .tree-hero { grid-template-columns: minmax(0, 1fr); }
+  .tree-portrait { min-height: 0; height: clamp(180px, 30svh, 310px); }
+  .tree-hero .tree-illustration { height: 150px; }
+  .tree-hero .tree-actions { gap: .6rem; }
+  .tree-hero .primary { flex: 1 0 100%; }
   .auth-layout { min-height: auto; gap: 1.5rem; padding: 1.5rem 1.35rem 3rem; }
   .splash { padding: 1.25rem 1rem; gap: 1.25rem; }
   .splash-art h1 { font-size: clamp(2.75rem, 13vw, 4rem); }

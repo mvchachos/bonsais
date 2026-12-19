@@ -12,7 +12,9 @@ Arabic uses a right-to-left layout.
 Search covers your trees, tree notes, journal notes and work types, and agenda
 titles and notes. Results link directly to matching timeline entries and tasks.
 On mobile, the bottom bar opens the collection, search and agenda.
-Dialogs block interaction with the page until dismissed. Use the close button
+The tree header shows the chosen cover or the latest photo and links to the
+timeline and gallery. Add and edit actions open dialogs; deletion has a
+separate confirmation. Dialogs block interaction with the page until dismissed. Use the close button
 or Escape to return to the previous screen. Date fields support keyboard
 entry and a localized calendar with month and year selectors.
 

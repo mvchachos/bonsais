@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { changePhoto } from "@/actions/bonsai";
 import { DeleteButton } from "@/components/delete-button";
+import { ActionIcon } from "./action-icon";
 import { maxPhotoBytes, photoTypes } from "@/lib/photo";
 import type { getMessages, Locale } from "@/lib/i18n";
 import { DateField } from "./date-field";
@@ -105,8 +106,10 @@ export function Gallery({ tree, today, entries, photos, t, locale }: {
 
   return (
     <section className="panel gallery">
-      <h2>{t.photos}</h2>
-      <ModalButton className="secondary" target="add-photo">{t.addPhoto}</ModalButton>
+      <div className="record-heading">
+        <h2>{t.photos}</h2>
+        <ModalButton className="secondary" target="add-photo"><ActionIcon name="camera" />{t.addPhoto}</ModalButton>
+      </div>
       <Modal id="add-photo" title={t.addPhoto} close={t.close}>
         <PhotoForm tree={tree} t={t}>
           <DateField label={t.performed} name="takenOn" defaultValue={today} required locale={locale} close={t.close} />
@@ -124,8 +127,12 @@ export function Gallery({ tree, today, entries, photos, t, locale }: {
           <a href={`/api/photos/${id}`}><img className="cover" loading="lazy" src={`/api/photos/${id}`} alt={label} /></a>
           <label><input type="checkbox" checked={ids.includes(id)} disabled={selected.length === 2 && !ids.includes(id)}
             onChange={(e) => setIds(e.target.checked ? [...ids, id] : ids.filter((key) => key !== id))} /> {label}</label>
-          {!cover && <form action={changePhoto.bind(null, tree, id, "cover")}><button className="secondary">{t.cover}</button></form>}
-          <form action={changePhoto.bind(null, tree, id, "delete")}><DeleteButton label={t.delete} confirmMessage={t.confirmDelete} /></form>
+          <div className="record-actions">
+            {!cover && <form action={changePhoto.bind(null, tree, id, "cover")}><button className="secondary">{t.cover}</button></form>}
+            <form action={changePhoto.bind(null, tree, id, "delete")}>
+              <DeleteButton label={t.delete} subject={`${t.photos} · ${label}`} close={t.close} confirmMessage={t.confirmDelete} />
+            </form>
+          </div>
         </div>
       ))}</div>
     </section>

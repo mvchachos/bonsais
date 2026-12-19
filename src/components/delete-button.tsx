@@ -1,7 +1,24 @@
 "use client";
 
-export function DeleteButton({ label, confirmMessage }: { label: string; confirmMessage: string }) {
-  return <button className="danger" type="submit" onClick={(event) => {
-    if (!window.confirm(confirmMessage)) event.preventDefault();
-  }}>{label}</button>;
+import { useId } from "react";
+import { ActionIcon } from "./action-icon";
+import { Modal, ModalButton } from "./modal";
+
+export function DeleteButton({ label, subject, confirmMessage, close }: {
+  label: string; subject: string; confirmMessage: string; close: string;
+}) {
+  const id = useId();
+
+  return (
+    <>
+      <ModalButton className="danger icon-button" label={`${label}: ${subject}`} target={id}>
+        <ActionIcon name="delete" />
+      </ModalButton>
+      <Modal id={id} title={label} close={close} className="confirm-delete">
+        <strong>{subject}</strong>
+        <p>{confirmMessage}</p>
+        <button className="danger" type="submit"><ActionIcon name="delete" />{label}</button>
+      </Modal>
+    </>
+  );
 }

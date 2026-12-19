@@ -3,6 +3,7 @@ import { requireUserId } from "@/lib/account";
 import { getDb } from "@/lib/db";
 import { getMessages } from "@/lib/i18n";
 import { SpeciesInput } from "@/components/species-input";
+import { ActionIcon } from "@/components/action-icon";
 import { DateField } from "@/components/date-field";
 import { Modal, ModalButton } from "@/components/modal";
 import Link from "next/link";
@@ -44,7 +45,7 @@ export default async function Collection({ searchParams }: { searchParams: Promi
     <div className="container">
       <div className="page-heading collection-hero">
         <div><span className="eyebrow">{t.brand} / {t.history}</span><h1>{t.collection}</h1><p>{t.collectionIntro}</p></div>
-        <ModalButton className="primary" target="add-tree">+ {t.add}</ModalButton>
+        <ModalButton className="primary" target="add-tree"><ActionIcon name="add" />{t.add}</ModalButton>
       </div>
       {params.error && <p className="notice error" role="alert">{t.invalid}</p>}
       <div className={query ? "search-results" : undefined}>

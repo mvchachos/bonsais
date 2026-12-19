@@ -6,7 +6,7 @@ export function ModalButton({ target, className, children, label }: {
   target: string; className: string; children: ReactNode; label?: string;
 }) {
   return (
-    <button type="button" className={className} aria-label={label} aria-haspopup="dialog" aria-controls={target}
+    <button type="button" className={className} aria-label={label} title={label} aria-haspopup="dialog" aria-controls={target}
       onClick={() => {
         const dialog = document.getElementById(target);
         if (!(dialog instanceof HTMLDialogElement)) throw new Error(`Missing dialog: ${target}`);
@@ -22,6 +22,7 @@ export function Modal({ id, title, close, children, className = "", onClose }: {
 }) {
   return (
     <dialog id={id} className={`editor ${className}`} aria-labelledby={`${id}-title`} onClose={onClose}
+      onReset={event => event.currentTarget.close()}
       onKeyDown={event => {
         if (event.key !== "Escape" || event.defaultPrevented) return;
 

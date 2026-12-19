@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteBonsai, deleteEntry, saveEntry, updateBonsai } from "@/actions/bonsai";
 import { DeleteButton } from "@/components/delete-button";
+import { ActionIcon } from "@/components/action-icon";
 import { DateField } from "@/components/date-field";
 import { Modal, ModalButton } from "@/components/modal";
 import { requireUserId } from "@/lib/account";
@@ -34,6 +35,8 @@ export default async function BonsaiDetail({ params, searchParams }: {
   ]);
   if (!bonsai) notFound();
 
+  const name = bonsai.alias || bonsai.species;
+  const cover = bonsai.photos.find(photo => photo.cover) ?? bonsai.photos[0];
   const formatDate = (date: Date) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(date);
   const day = calendarDate(bonsai.user.timezone);
   const today = day.toISOString().slice(0, 10);
@@ -61,18 +64,34 @@ export default async function BonsaiDetail({ params, searchParams }: {
   return (
     <div className="container tree-detail">
       <Link href="/collection">{t.back}</Link>
-      <div className="page-heading">
-        <div><h1>{bonsai.alias || bonsai.species}</h1>{bonsai.alias && <p><i>{bonsai.species}</i></p>}</div>
-        <div className="tree-actions">
-          <ModalButton className="primary" target="new-entry">+ {t.newEntry}</ModalButton>
-          <ModalButton className="secondary" target="add-photo">{t.addPhoto}</ModalButton>
-          <ModalButton className="secondary" target="edit-tree">{t.edit}</ModalButton>
-          <a href="#photos">{t.photos}</a>
+      <div className="tree-hero">
+        {cover ? (
+          <a className="tree-portrait" href={`/api/photos/${cover.id}`}>
+            <img src={`/api/photos/${cover.id}`} alt={`${name} · ${formatDate(cover.takenOn)}`} />
+            <span>{formatDate(cover.takenOn)}</span>
+          </a>
+        ) : <div className="tree-illustration" aria-hidden="true" />}
+        <div className="tree-overview">
+          <span className="eyebrow">{t.collection}</span>
+          <h1>{name}</h1>
+          {bonsai.alias && <i>{bonsai.species}</i>}
+          <div className="tree-stats">
+            <a href="#journal">{t.history} · {timeline.length}</a>
+            <a href="#photos">{t.photos} · {bonsai.photos.length}</a>
+          </div>
+          <div className="tree-actions">
+            <ModalButton className="primary" target="new-entry"><ActionIcon name="add" />{t.newEntry}</ModalButton>
+            <ModalButton className="secondary icon-button" target="add-photo" label={t.addPhoto}><ActionIcon name="camera" /></ModalButton>
+            <ModalButton className="secondary icon-button" target="edit-tree" label={t.edit}><ActionIcon name="edit" /></ModalButton>
+            <form action={deleteBonsai.bind(null, id)}>
+              <DeleteButton label={t.delete} subject={`${agendaMessages[locale].tree} · ${name}`} confirmMessage={t.confirmDelete} close={t.close} />
+            </form>
+          </div>
         </div>
       </div>
       {query.error && <p className="notice error" role="alert">{t.formError}</p>}
       <div className="collection-layout">
-        <section className="panel">
+        <section className="panel" id="journal">
             <h2>{t.history}</h2>
             {timeline.length === 0 && <p>{t.noEntries}</p>}
             {timeline.map(({ entry, date, photos }) => (
@@ -83,25 +102,28 @@ export default async function BonsaiDetail({ params, searchParams }: {
                 {photos.map(photo => (
                   <a key={photo.id} href={`/api/photos/${photo.id}`}><img width="120" loading="lazy" src={`/api/photos/${photo.id}`} alt={formatDate(photo.takenOn)} /></a>
                 ))}
-                {entry && <details>
-                  <summary>{t.editEntry}</summary>
-                  <form action={saveEntry.bind(null, id, entry.id)} className="form-grid entry-form">
+                {entry && <div className="record-actions">
+                  <ModalButton className="secondary icon-button" label={t.editEntry} target={`edit-${entry.id}`}><ActionIcon name="edit" /></ModalButton>
+                  <form action={deleteEntry.bind(null, id, entry.id)}>
+                    <DeleteButton label={t.delete} subject={`${t.history} · ${formatDate(date)}`} close={t.close} confirmMessage={t.confirmDelete} />
+                  </form>
+                </div>}
+                {entry && <Modal id={`edit-${entry.id}`} title={t.editEntry} close={t.close}>
+                  <form action={saveEntry.bind(null, id, entry.id)} className="form-grid">
                     {entryFields(entry)}
                     <button className="primary">{t.save}</button>
                   </form>
-                  <form action={deleteEntry.bind(null, id, entry.id)}><DeleteButton label={t.delete} confirmMessage={t.confirmDelete} /></form>
-                </details>}
+                </Modal>}
               </article>
             ))}
         </section>
         <aside className="panel">
-          <h2>{agendaMessages[locale].tree}</h2>
-          <p><i>{bonsai.species}</i></p>
+          {(bonsai.origin || bonsai.acquiredOn || bonsai.price || bonsai.notes) && <h2>{agendaMessages[locale].tree}</h2>}
           {bonsai.origin && <p>{t.origin}: {t[origins.find(origin => origin === bonsai.origin) ?? "other"]}</p>}
           {bonsai.acquiredOn && <p>{t.acquired}: {formatDate(bonsai.acquiredOn)}</p>}
           {bonsai.price && <p>{t.price}: {bonsai.price.toString()}</p>}
           {bonsai.notes && <p>{bonsai.notes}</p>}
-          <h3><Link href={`/agenda?tree=${id}`}>{agendaMessages[locale].agenda}</Link></h3>
+          <h2><Link href={`/agenda?tree=${id}`}>{agendaMessages[locale].agenda}</Link></h2>
           {upcoming.length === 0 && <p>{agendaMessages[locale].noDue}</p>}
           {upcoming.map(({ date, task }) => <p key={task.id}><a href={`/agenda#task-${task.id}`}>{formatDate(date)} · {task.title}</a></p>)}
         </aside>
@@ -126,7 +148,6 @@ export default async function BonsaiDetail({ params, searchParams }: {
             <label>{t.notes}<textarea name="notes" defaultValue={bonsai.notes ?? ""} maxLength={5000} rows={3} /></label>
             <button className="primary">{t.save}</button>
           </form>
-          <form className="section-gap" action={deleteBonsai.bind(null, id)}><DeleteButton label={t.delete} confirmMessage={t.confirmDelete} /></form>
       </Modal>
     </div>
   );

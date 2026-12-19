@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { completeReminder, createReminder, deleteReminder, updateReminder } from "@/actions/reminder";
 import { DeleteButton } from "@/components/delete-button";
+import { ActionIcon } from "@/components/action-icon";
 import { DateField } from "@/components/date-field";
 import { Modal, ModalButton } from "@/components/modal";
 import { requireUserId } from "@/lib/account";
@@ -38,7 +39,7 @@ export default async function Agenda({ searchParams }: {
         <h1>{labels.agenda}</h1>
         <div className="tree-actions">
           <Link href="/profile">{labels.preferences}</Link>
-          <ModalButton className="primary" target="add-reminder">+ {labels.add}</ModalButton>
+          <ModalButton className="primary" target="add-reminder"><ActionIcon name="add" />{labels.add}</ModalButton>
         </div>
       </div>
       {params.error && <p className="notice error" role="alert">{params.error === "completed" ? labels.scheduleLocked : labels.error}</p>}
@@ -59,7 +60,15 @@ export default async function Agenda({ searchParams }: {
 
             return (
               <article id={`task-${reminder.id}`} className="panel section-gap" key={reminder.id}>
-                <h2>{reminder.title}</h2>
+                <div className="record-heading">
+                  <h2>{reminder.title}</h2>
+                  <div className="record-actions">
+                    <ModalButton className="secondary icon-button" target={`edit-${reminder.id}`} label={labels.edit}><ActionIcon name="edit" /></ModalButton>
+                    <form action={deleteReminder.bind(null, reminder.id)}>
+                      <DeleteButton label={labels.remove} subject={reminder.title} close={t.close} confirmMessage={labels.confirm} />
+                    </form>
+                  </div>
+                </div>
                 <p><Link href={`/collection/${reminder.bonsaiId}`}>{reminder.bonsai.alias || reminder.bonsai.species}</Link></p>
                 {reminder.notes && <p>{reminder.notes}</p>}
                 {pending.dates.length === 0 && <p>{labels.noDue}</p>}
@@ -74,9 +83,8 @@ export default async function Agenda({ searchParams }: {
                 ))}
                 {pending.hasMore && <Link href={`/agenda?from=${iso(plusDays(pending.dates[pending.dates.length - 1], 1))}`}>{labels.more}</Link>}
                 {locked && <p>{labels.completed}: {reminder.completions.length}</p>}
-                <details>
-                  <summary>{labels.edit}</summary>
-                  <form action={updateReminder.bind(null, reminder.id)} className="form-grid entry-form">
+                <Modal id={`edit-${reminder.id}`} title={labels.edit} close={t.close}>
+                  <form action={updateReminder.bind(null, reminder.id)} className="form-grid">
                     <label>{labels.title}<input name="title" defaultValue={reminder.title} maxLength={200} required /></label>
                     <label>{labels.notes}<textarea name="notes" defaultValue={reminder.notes ?? ""} maxLength={5000} /></label>
                     <DateField label={labels.date} name="startOn" defaultValue={iso(reminder.startOn)} readOnly={locked} required locale={locale} close={t.close} />
@@ -84,8 +92,7 @@ export default async function Agenda({ searchParams }: {
                     {locked && <><input type="hidden" name="recurrence" value={reminder.recurrence} /><p>{labels.scheduleLocked}</p></>}
                     <button className="primary">{labels.save}</button>
                   </form>
-                  <form action={deleteReminder.bind(null, reminder.id)}><DeleteButton label={labels.remove} confirmMessage={labels.confirm} /></form>
-                </details>
+                </Modal>
               </article>
             );
           })}

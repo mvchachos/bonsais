@@ -127,6 +127,7 @@ try {
   assert.equal((await second.request(`/api/photos/${photoId}`)).status, 404);
   assert.equal((await first.request("/api/photos/not-a-uuid")).status, 404);
   assert.match(await (await first.request("/collection")).text(), new RegExp(photoId));
+  assert.match(await (await first.request(detailPath)).text(), new RegExp(`class="tree-portrait" href="/api/photos/${photoId}"`));
   const upload = new FormData();
   upload.set("bonsaiId", bonsaiId);
   upload.set("takenOn", "2025-02-28");
@@ -216,6 +217,9 @@ try {
       assert.equal((await standalone.json()).entryId, null);
       const timeline = await (await first.request(detailPath)).text();
       assert.match(timeline, new RegExp(`id="entry-${entryId}"`));
+      const portrait = timeline.match(/class="tree-portrait" href="\/api\/photos\/([^"]+)"/)?.[1];
+      assert.ok(linked.rows.some(photo => photo.id === portrait));
+      assert.match(timeline, new RegExp(`<dialog id="edit-${entryId}"`));
       assert.match(timeline, /id="photo-[a-f0-9-]+"/);
       upload.set("entryId", work.rows[0].id);
       assert.equal((await first.request("/api/photos", options)).status, 201);
