@@ -57,31 +57,42 @@ body:not(:has(.main-nav)) .splash { min-height: 100svh; align-content: center; }
 .splash-art { min-width: 0; text-align: center; }
 .splash-art h1 { margin: 0; font-size: clamp(4rem, 9vw, 7.75rem); font-weight: 800; line-height: 1.1; letter-spacing: -.035em; }
 .splash-art p { max-width: 30ch; margin: .5rem auto 0; font-size: 1.2rem; font-weight: 550; text-wrap: balance; }
-.splash-tree { position: relative; width: min(100%, 480px); aspect-ratio: 3/2; margin: .75rem auto 0; background: url(/bonsai.svg) center / contain no-repeat; }
+.splash-tree { display: block; width: min(100%, 520px); margin: .75rem auto 0; fill: var(--ink); }
+.sky { fill: var(--blue); }
+.stars, .petal { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .splash-tree { background-image: url(/bonsai.svg#breeze); animation: bloom 1s cubic-bezier(.2,.7,.25,1) both; }
-  .splash-tree i {
-    position: absolute;
-    left: 70%;
-    top: 30%;
-    width: 4%;
-    aspect-ratio: 2;
-    background: var(--ink);
-    border-radius: 100% 0;
-    animation: drift 2.8s .75s ease-in-out both;
-  }
-  .splash-tree i:nth-child(2) { left: 64%; top: 17%; background: white; animation-delay: 1.3s; }
-  .splash-tree i:nth-child(3) { left: 76%; top: 50%; background: var(--blue); animation-delay: 1.7s; }
+  .sky { animation: dawn 1.8s both; }
+  .stars { animation: starlight 1.2s both; }
+  .sun { animation: sunrise 1.8s cubic-bezier(.2,.65,.3,1) both; }
+  .ridge { animation: sunrise 1.3s both; }
+  .wind { stroke-dasharray: 110; animation: breeze 2s both; }
+  .sapling { transform-origin: 240px 242px; animation: grow 3.8s ease-in-out both; }
+  .branch, .blossom { animation: sprout .65s cubic-bezier(.2,.9,.35,1.45) both; }
+  .lower { transform-origin: 350px 174px; animation-delay: .85s; }
+  .left { transform-origin: 152px 151px; animation-delay: 1s; }
+  .right { transform-origin: 315px 126px; animation-delay: 1.15s; }
+  .crown { transform-origin: 250px 78px; animation-delay: 1.3s; }
+  .needles { animation: starlight .5s 1.85s reverse both; }
+  .petal { animation: drift 2s 2.4s ease-in-out both; }
+  .petal:nth-last-child(2) { fill: white; animation-delay: 2.65s; }
+  .petal:last-child { fill: var(--blue); animation-delay: 2.95s; }
 }
-@keyframes bloom {
-  from { clip-path: circle(0 at 50% 90%); }
-  to { clip-path: circle(110% at 50% 90%); }
+@keyframes dawn { from { fill: #142553; } 55% { fill: #827de6; } }
+@keyframes starlight { from { opacity: 1; } to { opacity: 0; } }
+@keyframes sunrise { from { transform: translate(64px, 165px); } }
+@keyframes breeze { from { stroke-dashoffset: 110; } }
+@keyframes grow {
+  0%, 8% { transform: scale(.1, 0); }
+  35% { transform: rotate(-5deg) scale(.98, 1.03); }
+  57% { transform: rotate(4deg); }
+  80% { transform: rotate(-2deg); }
 }
+@keyframes sprout { from { transform: scale(0) rotate(-25deg); } }
 @keyframes drift {
-  0% { opacity: 0; transform: rotate(-30deg); }
-  25% { opacity: 1; transform: translate(340%, -220%) rotate(45deg); }
-  65% { opacity: 1; transform: translate(550%, 420%) rotate(165deg); }
-  100% { opacity: 0; transform: translate(300%, 1100%) rotate(300deg); }
+  0% { transform: translate(335px, 115px); }
+  25% { opacity: 1; transform: translate(412px, 90px) rotate(60deg); }
+  65% { opacity: 1; transform: translate(452px, 180px) rotate(175deg); }
+  100% { transform: translate(369px, 273px) rotate(310deg); }
 }
 h1, h2 { line-height: 1.15; letter-spacing: -.035em; }
 .form-grid { display: grid; gap: 1rem; }
@@ -310,7 +321,7 @@ html:has(dialog:modal) { overflow: hidden; }
   .auth-layout { min-height: auto; gap: 1.5rem; padding: 1.5rem 1.35rem 3rem; }
   .splash { padding: 1.25rem 1rem; gap: 1.25rem; }
   .splash-art h1 { font-size: clamp(2.75rem, 13vw, 4rem); }
-  .splash-tree { width: min(65%, 28svh); margin-top: .25rem; }
+  .splash-tree { width: min(85%, 34svh); margin-top: .25rem; }
   .splash-art p { font-size: .95rem; margin-top: 0; }
   .splash-heading { margin-bottom: 1rem; }
   .splash-heading h2 { font-size: 1.6rem; }

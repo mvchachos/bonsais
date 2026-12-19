@@ -1,27 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" fill="#122335">
-  <style>
-    #breeze:target { transform-origin: 240px 242px; animation: sway 4.6s ease-in-out; }
-    @keyframes sway {
-      0%, 100% { transform: rotate(0); }
-      26% { transform: rotate(5deg); }
-      52% { transform: rotate(-3deg); }
-      76% { transform: rotate(1.5deg); }
-    }
-  </style>
   <circle cx="245" cy="151" r="142" fill="#50b6ff"/>
   <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
     <path d="M96 118h66m-40-12h32m158-32h82m-40-12h26M81 215h91m-54 12h35m160-25h97"/>
   </g>
   <path d="M48 293q185-11 380 0-185 12-380 0"/>
-  <g id="breeze">
+  <g id="trunk" fill="#122335">
   <path d="M175 244c67-7 89-27 73-50-15-21-70-2-121-35l2-7c28 18 65 14 88 13-55-44 8-68 45-94l6 5c-59 41-64 61-25 77l86-31 4 7-73 34c62 38-21 66 51 81z"/>
   <path d="M154 164l-26-31m62 39-15-31m54-31-44-21m112 54 16-34m-43 90 88-30" stroke="#122335" stroke-width="7" fill="none"/>
-  <path d="M65 151q4-14 24-15 9-19 34-16 15-22 40-10 24-2 28 16 30 10 14 21-19 12-58 6-48 11-82-2M155 88q-3-17 30-20 1-20 34-19 24-28 59-11 30-5 35 12 31 0 34 21-9 18-69 9-32 13-52 1-40 19-71 7M278 118q3-17 24-17 22-21 50-4 26-2 32 14 21 5 20 17-18 10-58 1-41 8-68-11M306 179q1-18 26-18 7-16 33-13 19-12 39 5 22 1 28 19-20 11-54 5-39 13-72 2"/>
-  <g fill="none" stroke="#50b6ff" stroke-width="3" stroke-linecap="round">
-    <path d="M222 61q21-10 37-5m20 11 15-3m-174 73 18-6m190-20 14 1m18 54 17-3M234 160c43 23 57 47 3 76"/>
+    <path d="M234 160c43 23 57 47 3 76" fill="none" stroke="#50b6ff" stroke-width="3" stroke-linecap="round"/>
   </g>
-  </g>
+  <path id="left" d="M65 151q4-14 24-15 9-19 34-16 15-22 40-10 24-2 28 16 30 10 14 21-19 12-58 6-48 11-82-2"/>
+  <path id="crown" d="M155 88q-3-17 30-20 1-20 34-19 24-28 59-11 30-5 35 12 31 0 34 21-9 18-69 9-32 13-52 1-40 19-71 7"/>
+  <path id="right" d="M278 118q3-17 24-17 22-21 50-4 26-2 32 14 21 5 20 17-18 10-58 1-41 8-68-11"/>
+  <path id="lower" d="M306 179q1-18 26-18 7-16 33-13 19-12 39 5 22 1 28 19-20 11-54 5-39 13-72 2"/>
+  <path id="needles" fill="none" stroke="#50b6ff" stroke-width="3" stroke-linecap="round" d="M222 61q21-10 37-5m20 11 15-3m-174 73 18-6m190-20 14 1m18 54 17-3"/>
+  <g id="pot">
   <path d="M151 245h178l-22 42H173z" fill="#fff" stroke="#122335" stroke-width="6"/>
   <path d="M177 285h24v10h-24zm102 0h24v10h-24zM162 256h155l-5 10H168z"/>
   <rect x="142" y="239" width="196" height="16" rx="6" fill="#ffff00" stroke="#122335" stroke-width="6"/>
+  </g>
 </svg>
